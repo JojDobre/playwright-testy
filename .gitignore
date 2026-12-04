@@ -1,0 +1,14 @@
+# Závislosti
+node_modules/
+
+# Výstupy Playwrightu (reporty, screenshoty, trace)
+playwright-report/
+test-results/
+blob-report/
+
+# Výsledky, ktoré zapisujú testy Európskej
+europska-results.json
+europska-komplex-results.json
+
+# Lokálne nastavenia a tajné údaje
+.env
