@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-01T12:00:38.922Z",
+  "parameters": {
+    "country": "Rakúsko",
+    "departure": "2.12.2026",
+    "arrival": "8.12.2026",
+    "euroDeparture": "2026-12-02",
+    "euroArrival": "2026-12-08",
+    "people": "1",
+    "age": "25",
+    "email": "sk.retcher1@gmail.com",
+    "phone": "+421910333222",
+    "tripPrice": 500
+  },
+  "poistenieSk": [
+    {
+      "provider": "EURÓPSKA CESTOVNÁ POISŤOVŇA",
+      "product": "POISTENIE LIEČEBNÝCH NÁKLADOV - ROČNÉ",
+      "key": null,
+      "price": 2353
+    },
+    {
+      "provider": "EURÓPSKA CESTOVNÁ POISŤOVŇA",
+      "product": "POISTENIE LIEČEBNÝCH NÁKLADOV PLUS",
+      "key": "liecebne-naklady-plus",
+      "price": 1360
+    },
+    {
+      "provider": "EURÓPSKA CESTOVNÁ POISŤOVŇA",
+      "product": "CESTOVNÉ POISTENIE PLUS",
+      "key": "cestovne-poistenie-plus",
+      "price": 1617
+    },
+    {
+      "provider": "EURÓPSKA CESTOVNÁ POISŤOVŇA",
+      "product": "KOMPLEXNÉ CESTOVNÉ POISTENIE",
+      "key": "komplexne-standard",
+      "price": 2228
+    },
+    {
+      "provider": "EURÓPSKA CESTOVNÁ POISŤOVŇA",
+      "product": "KOMPLEXNÉ CESTOVNÉ POISTENIE PLUS",
+      "key": "komplexne-plus",
+      "price": 3291
+    }
+  ],
+  "europska": {
+    "basic": [
+      {
+        "provider": "EURÓPSKA CESTOVNÁ POISŤOVŇA",
+        "product": "Cestovné poistenie Plus",
+        "key": "cestovne-poistenie-plus",
+        "price": 1617
+      },
+      {
+        "provider": "EURÓPSKA CESTOVNÁ POISŤOVŇA",
+        "product": "Liečebné náklady Plus",
+        "key": "liecebne-naklady-plus",
+        "price": 1360
+      }
+    ],
+    "complex": [
+      {
+        "provider": "EURÓPSKA CESTOVNÁ POISŤOVŇA",
+        "product": "Komplexné cestovné poistenie Plus",
+        "key": "komplexne-plus",
+        "price": 3291
+      },
+      {
+        "provider": "EURÓPSKA CESTOVNÁ POISŤOVŇA",
+        "product": "Komplexné cestovné poistenie Štandard",
+        "key": "komplexne-standard",
+        "price": 2228
+      }
+    ]
+  },
+  "comparison": {
+    "basic": [
+      {
+        "product": "Cestovné poistenie Plus",
+        "europska": 1617,
+        "poistenie": 1617,
+        "difference": 0,
+        "status": "ZHODA"
+      },
+      {
+        "product": "Liečebné náklady Plus",
+        "europska": 1360,
+        "poistenie": 1360,
+        "difference": 0,
+        "status": "ZHODA"
+      }
+    ],
+    "complex": [
+      {
+        "product": "Komplexné cestovné poistenie Plus",
+        "europska": 3291,
+        "poistenie": 3291,
+        "difference": 0,
+        "status": "ZHODA"
+      },
+      {
+        "product": "Komplexné cestovné poistenie Štandard",
+        "europska": 2228,
+        "poistenie": 2228,
+        "difference": 0,
+        "status": "ZHODA"
+      }
+    ],
+    "matchingCount": 4,
+    "totalCompared": 4
+  }
+}

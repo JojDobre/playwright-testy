@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRM A | Správa zákazníkov</title>
+  <style>
+    :root { font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif; color: #172033; background: #f3f5f9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #172554; color: white; padding: 22px max(24px, calc((100% - 1100px)/2)); }
+    header small { color: #bfdbfe; letter-spacing: .08em; text-transform: uppercase; }
+    header h1 { margin: 5px 0 0; font-size: 25px; }
+    main { max-width: 1100px; margin: 30px auto; padding: 0 20px; display: grid; gap: 22px; grid-template-columns: 340px 1fr; }
+    .card { background: white; border: 1px solid #e3e8f1; border-radius: 14px; padding: 22px; box-shadow: 0 5px 18px #1725540a; }
+    h2 { font-size: 17px; margin: 0 0 18px; }
+    label { display: block; font-size: 13px; font-weight: 650; margin: 13px 0 6px; }
+    input, select { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; background: white; }
+    input:focus, select:focus { outline: 3px solid #bfdbfe; border-color: #2563eb; }
+    button { border: 0; border-radius: 8px; padding: 11px 15px; font: inherit; font-weight: 650; cursor: pointer; }
+    .primary { background: #2563eb; color: white; width: 100%; margin-top: 18px; }
+    .secondary { background: #e8eef8; color: #1e3a8a; }
+    .danger { background: #fee2e2; color: #991b1b; padding: 7px 10px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .toolbar h2 { margin: 0; }
+    .count { color: #64748b; font-size: 13px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+    th, td { padding: 12px 10px; border-bottom: 1px solid #edf0f5; white-space: nowrap; }
+    th { color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+    .empty { color: #64748b; text-align: center; padding: 28px; }
+    .notice { min-height: 20px; margin-top: 10px; color: #047857; font-size: 13px; }
+    .status { display: inline-block; border-radius: 20px; padding: 4px 8px; background: #dcfce7; color: #166534; font-size: 11px; }
+    @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <small>Playwright QA Lab · Application A</small>
+    <h1>Správa zákazníkov</h1>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Nový zákazník</h2>
+      <form id="customer-form">
+        <label for="firstName">Meno</label>
+        <input id="firstName" name="firstName" autocomplete="given-name" required placeholder=" napr. Peter">
+        <label for="lastName">Priezvisko</label>
+        <input id="lastName" name="lastName" autocomplete="family-name" required placeholder="napr. Novák">
+        <label for="email">E-mailová adresa</label>
+        <input id="email" name="email" type="email" autocomplete="email" required placeholder="peter@example.com">
+        <label for="phone">Telefón</label>
+        <input id="phone" name="phone" type="tel" placeholder="+421 900 123 456">
+        <label for="city">Mesto</label>
+        <input id="city" name="city" placeholder="napr. Bratislava">
+        <label for="status">Stav zákazníka</label>
+        <select id="status" name="status">
+          <option value="Aktívny">Aktívny</option>
+          <option value="Neaktívny">Neaktívny</option>
+          <option value="Potenciálny">Potenciálny</option>
+        </select>
+        <button class="primary" type="submit">Uložiť zákazníka</button>
+        <div class="notice" id="form-message" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+    <section class="card">
+      <div class="toolbar">
+        <h2>Zoznam zákazníkov</h2>
+        <span class="count" id="customer-count">0 záznamov</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Meno</th><th>E-mail</th><th>Mesto</th><th>Stav</th><th>Akcia</th></tr></thead>
+          <tbody id="customer-list"><tr><td class="empty" colspan="5">Zatiaľ tu nie sú žiadni zákazníci.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script>
+    const STORAGE_KEY = "qa-lab-app-a-customers";
+    const form = document.querySelector("#customer-form");
+    const list = document.querySelector("#customer-list");
+    const count = document.querySelector("#customer-count");
+    const message = document.querySelector("#form-message");
+    let customers = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    function renderCustomers() {
+      count.textContent = `${customers.length} záznamov`;
+      list.replaceChildren();
+      if (!customers.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5; cell.className = "empty";
+        cell.textContent = "Zatiaľ tu nie sú žiadni zákazníci.";
+        row.append(cell); list.append(row); return;
+      }
+      customers.forEach((customer, index) => {
+        const row = document.createElement("tr");
+        const values = [
+          `${customer.firstName} ${customer.lastName}`,
+          customer.email,
+          customer.city || "—",
+          customer.status
+        ];
+        values.forEach((value, i) => {
+          const cell = document.createElement("td");
+          if (i === 3) {
+            const badge = document.createElement("span");
+            badge.className = "status"; badge.textContent = value; cell.append(badge);
+          } else cell.textContent = value;
+          row.append(cell);
+        });
+        const action = document.createElement("td");
+        const remove = document.createElement("button");
+        remove.className = "danger"; remove.type = "button"; remove.textContent = "Odstrániť";
+        remove.setAttribute("aria-label", `Odstrániť ${customer.email}`);
+        remove.addEventListener("click", () => {
+          customers.splice(index, 1); save(); renderCustomers();
+        });
+        action.append(remove); row.append(action); list.append(row);
+      });
+    }
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(customers)); }
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const data = Object.fromEntries(new FormData(form).entries());
+      customers.push(data); save(); renderCustomers(); form.reset();
+      message.textContent = "Zákazník bol úspešne uložený.";
+    });
+    renderCustomers();
+  </script>
+</body>
+</html>

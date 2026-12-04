@@ -1,0 +1,18 @@
+{
+  "name": "playwright-qa-lab-pages",
+  "version": "1.0.0",
+  "description": "Toto sú dve samostatné, jednoduché webové aplikácie bez backendu a bez externých závislostí.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}
