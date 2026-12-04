@@ -1,0 +1,163 @@
+// =============================================================
+// Kalkulačka AXA ASSISTANCE – https://www.axa-assistance.sk/cestovne-poistenie/
+// =============================================================
+//
+// Ako sa scenár z poistenie.sk prevedie na AXA:
+//   1 osoba            → „Pre seba“, vek 18-69 rokov / 70 rokov a viac
+//   viac osôb, rodina  → „Pre rodinu“, počty dospelí / deti / seniori
+//   viac osôb          → „Pre skupinu a páry“, počty dospelí / deti / seniori
+//   veková skupina     → dieťa do 17 r., dospelý 18–69 r., senior od 70 r.
+//   zóna               → Európa / Celý Svet / Svet bez krajín USA a Kanady
+//   krajina            → „Vybrať konkrétnu krajinu“ a jej názov
+//
+// Porovnáva sa BEŽNÁ CENA (pred zľavou) každého variantu.
+
+const { test, expect } = require('@playwright/test');
+const { cenaVCentoch } = require('./kalkulacka');
+
+const URL = 'https://www.axa-assistance.sk/cestovne-poistenie/';
+
+const ZONY = {
+  252: /^Európa/,
+  253: /^Celý Svet/,
+  254: /^Svet bez krajín USA a Kanady/,
+};
+
+// Dátum ako „2026-12-05“ (podľa miestneho času), začiatok = zajtra
+function terminIso(dni) {
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const od = new Date();
+  od.setHours(12, 0, 0, 0);
+  od.setDate(od.getDate() + 1);
+  const doo = new Date(od);
+  doo.setDate(od.getDate() + dni - 1);
+  return { od: iso(od), do: iso(doo) };
+}
+
+function vekoveSkupiny(veky) {
+  return {
+    Adult: veky.filter(v => v >= 18 && v <= 69).length,
+    Child: veky.filter(v => v < 18).length,
+    Senior: veky.filter(v => v >= 70).length,
+  };
+}
+
+// AXA prepočítava cenu cez POST na tú istú stránku – čakáme, kým dobehnú
+function sledujAxa(page) {
+  const stav = { odoslane: 0, cakajuce: 0 };
+  const jeVypocet = r => r.method() === 'POST' && r.url().startsWith(URL);
+  page.on('request', r => { if (jeVypocet(r)) { stav.odoslane++; stav.cakajuce++; } });
+  page.on('requestfinished', r => { if (jeVypocet(r)) stav.cakajuce--; });
+  page.on('requestfailed', r => { if (jeVypocet(r)) stav.cakajuce--; });
+  return stav;
+}
+
+async function pockajNaPrepocet(page, stav) {
+  await page.waitForTimeout(500); // zmena sa odošle s malým oneskorením
+  await expect.poll(() => stav.cakajuce, { message: 'AXA neprepočítala cenu', timeout: 30_000 }).toBe(0);
+}
+
+// Kalendár: dni majú ID „validFrom-left-calendar-2026-12-05“ (aj „-right-“)
+async function klikniDen(page, iso) {
+  const den = page.locator(`[id^="validFrom-"][id$="-calendar-${iso}"]`).first();
+  for (let i = 0; i < 24 && !(await den.isVisible()); i++) {
+    await page.locator('#validFrom-right-calendar-nextMonth').click();
+  }
+  await den.click();
+}
+
+async function nastavPocet(page, skupina, cielovy) {
+  const pole = page.locator(`#ageGroups-${skupina}`);
+  for (let i = 0; i < 20; i++) {
+    const aktualny = Number(await pole.inputValue());
+    if (aktualny === cielovy) return;
+    await page.locator(`#ageGroups-${skupina}-${aktualny < cielovy ? 'plus' : 'minus'}`).click();
+  }
+  await expect(pole).toHaveValue(String(cielovy));
+}
+
+// -------------------------------------------------------------
+// Vyplnenie kalkulačky
+// -------------------------------------------------------------
+
+async function vyplnAxa(page, scenar) {
+  const stav = sledujAxa(page);
+  const termin = terminIso(scenar.dni);
+  const skupiny = vekoveSkupiny(scenar.veky);
+
+  await test.step('Otvorenie kalkulačky AXA', async () => {
+    await page.goto(URL, { waitUntil: 'domcontentloaded' });
+    const cookies = page.locator('#onetrust-accept-btn-handler');
+    await cookies.click({ timeout: 10_000 }).catch(() => {}); // lišta sa nemusí ukázať
+    await expect(page.locator('#destination-ui')).toBeVisible();
+  });
+
+  // Pozor: zmena „Pre koho“ vráti dátumy na predvolené → osoby sú pred dátumom
+  if (scenar.veky.length === 1) {
+    const moznost = skupiny.Senior ? '70 rokov a viac' : '18-69 rokov';
+    await test.step(`Pre seba, vek: ${moznost}`, async () => {
+      if (skupiny.Child) throw new Error('AXA „Pre seba“ nepozná dieťa – scenár treba upraviť');
+      await page.locator('#insuredGroupType-Self').check({ force: true });
+      await page.locator('#ageGroups-ui').click();
+      await page.locator('#listbox-ageGroups').getByRole('option', { name: moznost }).click();
+      await pockajNaPrepocet(page, stav);
+    });
+  } else {
+    const typ = scenar.rodina ? 'Family' : 'Group';
+    const nazov = scenar.rodina ? 'Pre rodinu' : 'Pre skupinu a páry';
+    await test.step(`${nazov}: dospelí ${skupiny.Adult}, deti ${skupiny.Child}, seniori ${skupiny.Senior}`, async () => {
+      await page.locator(`#insuredGroupType-${typ}`).check({ force: true });
+      for (const [skupina, pocet] of Object.entries(skupiny)) {
+        await nastavPocet(page, skupina, pocet);
+      }
+      await pockajNaPrepocet(page, stav);
+    });
+  }
+
+  const ciel = scenar.destinacia.nazov ?? String(ZONY[scenar.destinacia.zona]);
+  await test.step(`Cieľová destinácia: ${ciel}`, async () => {
+    await page.locator('#destination-ui').click();
+    const zoznam = page.locator('#listbox-destination');
+    if (scenar.destinacia.zona) {
+      await zoznam.getByRole('option', { name: ZONY[scenar.destinacia.zona] }).click();
+    } else {
+      await zoznam.locator('li', { hasText: 'Vybrať konkrétnu krajinu' }).click();
+      await zoznam.locator('input').fill(scenar.destinacia.nazov);
+      await zoznam.locator('li', { hasText: new RegExp(`^${scenar.destinacia.nazov}$`) }).click();
+      await expect(page.locator('#destination-ui')).toHaveText(scenar.destinacia.nazov);
+    }
+    await pockajNaPrepocet(page, stav);
+  });
+
+  await test.step(`Termín: ${termin.od} – ${termin.do}`, async () => {
+    await page.locator('#validFrom-ui').click();
+    await klikniDen(page, termin.od);
+    await klikniDen(page, termin.do);
+    await page.locator('#validFrom-done').click();
+    await pockajNaPrepocet(page, stav);
+  });
+
+  await test.step('Kontrola košíka (dni, osoby)', async () => {
+    await expect(page.locator('#cart-duration-value')).toHaveText(new RegExp(`^${scenar.dni} d`));
+    await expect(page.locator('#cart-personCount-value')).toHaveText(String(scenar.veky.length));
+  });
+}
+
+// -------------------------------------------------------------
+// Čítanie bežnej ceny (pred zľavou) všetkých variantov
+// -------------------------------------------------------------
+
+async function precitajCenyAxa(page) {
+  const riadok = page.locator('[role="row"]').filter({ hasText: 'Bežná cena' }).first();
+  const ceny = {};
+
+  for (let i = 0; i < 3; i++) {
+    const variant = (await page.locator(`#variant${i}-label`).innerText()).trim();
+    const bunka = riadok.locator(`[aria-labelledby="variant${i}-label"]`);
+    ceny[variant.toUpperCase()] = cenaVCentoch(await bunka.innerText()); // „—“ → null (variant sa neponúka)
+  }
+
+  return ceny; // napr. { EXCELENT: 1748, KOMFORT: 1364, REFERENCE: 808 }
+}
+
+module.exports = { vyplnAxa, precitajCenyAxa };
