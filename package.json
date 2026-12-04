@@ -7,7 +7,9 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "playwright test",
+    "test:poistenie": "playwright test --project=poistenie",
+    "test:cvicne": "playwright test --project=cvicne"
   },
   "keywords": [],
   "author": "",
