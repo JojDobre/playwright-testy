@@ -24,6 +24,7 @@ module.exports = defineConfig({
     {
       name: 'poistenie',
       testDir: './poistenie-sk',
+      use: { baseURL: 'https://devnove.poistenie.sk' },
     },
   ],
 });

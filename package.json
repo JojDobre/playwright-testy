@@ -9,6 +9,7 @@
   "scripts": {
     "test": "playwright test",
     "test:poistenie": "playwright test --project=poistenie",
+    "test:poistenie:ui": "playwright test --project=poistenie --ui",
     "test:cvicne": "playwright test --project=cvicne"
   },
   "keywords": [],

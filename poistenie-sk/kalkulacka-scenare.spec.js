@@ -1,0 +1,115 @@
+// =============================================================
+// Poistenie.sk – kalkulácia cestovného poistenia pre TOP 20 scenárov
+// =============================================================
+//
+// Pre každý scenár z data/scenare.js:
+//   1. vyplní krok 1 a počká na všetky ceny (pri chybe raz „Skúsiť znova“)
+//   2. pri športe zapne pripoistenie športov
+//   3. porovná každú cenu na stránke s cenou, ktorú vrátilo API
+//   4. overí, že cieľová poisťovňa / produkt má cenu a dá sa kúpiť
+//
+// Chyby iných poisťovní test neruší – zapíšu sa ako varovanie do reportu.
+
+const { test, expect } = require('@playwright/test');
+const scenare = require('./data/scenare');
+const k = require('./helpers/kalkulacka');
+
+test.describe('Poistenie.sk – kalkulačka', () => {
+  test.describe.configure({ timeout: 180_000 });
+
+  for (const scenar of scenare) {
+    test(`${scenar.id} – ${scenar.popis}`, async ({ page }, testInfo) => {
+      if (scenar.poznamka) {
+        testInfo.annotations.push({ type: 'poznámka', description: scenar.poznamka });
+      }
+
+      const api = k.sledujApi(page);
+
+      // ---------- Krok 1 ----------
+      await test.step('Krok 1 – vstupné údaje', () => k.vyplnKrok1(page, scenar));
+
+      // ---------- Krok 2 ----------
+      await test.step('Krok 2 – načítanie cien', async () => {
+        await k.nacitajCeny(page, api);
+        if (scenar.sport) await k.zapniSporty(page, api);
+      });
+
+      const karty = await test.step('Krok 2 – čítanie ponúk', () => k.precitajKarty(page));
+
+      // Ku každej karte priradíme odpoveď z API
+      // (karta „opakované cesty“ patrí k výpočtu s typom cesty 2)
+      const ponuky = karty.map(karta => ({
+        ...karta,
+        api: api.ceny.get(`${karta.produktId}|${karta.opakovaneCesty ? 2 : scenar.typCesty}`),
+      }));
+
+      // ---------- Výpis a príloha do reportu ----------
+      console.log(`\n===== ${scenar.id} – ${scenar.popis} =====`);
+      console.table(ponuky.map(p => ({
+        poistovna: p.api?.poistovna ?? '?',
+        produkt: (p.api?.produkt ?? '?') + (p.opakovaneCesty ? ' (opakované cesty)' : ''),
+        stranka: k.formatCeny(p.cena),
+        api: k.formatCeny(p.api?.cena),
+        zhoda: p.cena === p.api?.cena ? 'áno' : 'NIE',
+      })));
+
+      await testInfo.attach('ponuky.json', {
+        contentType: 'application/json',
+        body: JSON.stringify({
+          scenar,
+          termin: k.terminCesty(scenar.dni),
+          ponuky,
+          chybyApi: [...api.chyby.values()],
+          nedostupne: [...api.nedostupne.values()],
+          konzola: api.konzola,
+        }, null, 2),
+      });
+
+      // Chyby iných poisťovní → varovanie, test kvôli nim nepadá
+      if (api.chyby.size || api.konzola.length) {
+        const text = k.popisChyb(api);
+        console.warn(text);
+        testInfo.annotations.push({ type: 'varovanie', description: text });
+      }
+
+      // ---------- Kontroly ----------
+      await test.step('Kontrola: ceny na stránke = ceny z API', () => {
+        for (const p of ponuky) {
+          const nazov = `${p.api?.poistovna ?? 'produkt ' + p.produktId} ${p.api?.produkt ?? ''}`;
+          expect.soft(p.api, `Karta ${nazov} nemá odpoveď z API`).toBeTruthy();
+          expect.soft(p.cena, `Cena ${nazov}`).toBe(p.api?.cena);
+          if (p.api && !p.opakovaneCesty) {
+            expect.soft(p.text, `Karta ${p.produktId} má zobrazovať ${nazov}`)
+              .toContain(k.normalizuj(p.api.produkt));
+          }
+        }
+      });
+
+      await test.step(`Kontrola: ${scenar.poistovna} ${scenar.produkt ?? ''}`, async () => {
+        const ponukyPoistovne = ponuky.filter(p =>
+          !p.opakovaneCesty && p.api &&
+          k.normalizuj(p.api.poistovna).includes(k.normalizuj(scenar.poistovna)));
+
+        expect(ponukyPoistovne.length,
+          `Na stránke nie je žiadna ponuka ${scenar.poistovna}.\n${k.popisChyb(api)}`).toBeGreaterThan(0);
+
+        const ciel = scenar.produkt
+          ? ponukyPoistovne.find(p => k.normalizuj(p.api.produkt) === k.normalizuj(scenar.produkt))
+          : ponukyPoistovne[0];
+
+        expect(ciel,
+          `Produkt ${scenar.produkt} sa nenašiel. ${scenar.poistovna} ponúka: ` +
+          ponukyPoistovne.map(p => p.api.produkt).join(', ')).toBeTruthy();
+
+        expect(ciel.cena, `Cena ${ciel.api.produkt}`).toBeGreaterThan(0);
+        await expect(page.locator(`[data-test-id="Step2.CalculationResult.SubmitProduct.${ciel.produktId}"]`))
+          .toBeEnabled();
+
+        testInfo.annotations.push({
+          type: 'cena',
+          description: `${ciel.api.poistovna} – ${ciel.api.produkt}: ${k.formatCeny(ciel.cena)}`,
+        });
+      });
+    });
+  }
+});
