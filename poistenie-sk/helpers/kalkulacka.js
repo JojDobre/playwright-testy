@@ -94,6 +94,7 @@ function sledujApi(page) {
           produktId,
           poistovna: telo.providerName,
           produkt: telo.productName,
+          typCesty: telo.travelTypeId,
           cena: Math.round(telo.finalPrice * 100),
         });
         stav.chyby.delete(k);
@@ -200,30 +201,41 @@ async function pockajNaCeny(page, api, odoslanePred = 0) {
   await expect(page.locator('app-wizard-step2 .spinner-border')).toHaveCount(0, { timeout: 30_000 });
 }
 
-// Načíta ceny; pri chybovom banneri raz klikne „Skúsiť znova“
-async function nacitajCeny(page, api, odoslanePred = 0) {
+// Má API cenu pre cieľovú poisťovňu (a produkt) zo scenára?
+function jeCielNacitany(api, scenar) {
+  return [...api.ceny.values()].some(c =>
+    c.typCesty === scenar.typCesty &&
+    normalizuj(c.poistovna).includes(normalizuj(scenar.poistovna)) &&
+    (!scenar.produkt || normalizuj(c.produkt) === normalizuj(scenar.produkt)));
+}
+
+// Načíta ceny. Pri chybovom banneri klikne „Skúsiť znova“ iba vtedy,
+// keď sa nenačítala cieľová poisťovňa – chyby iných poisťovní sa len zapíšu.
+async function nacitajCeny(page, api, scenar, odoslanePred = 0) {
   await test.step('Čakanie na všetky ceny', () => pockajNaCeny(page, api, odoslanePred));
 
   const banner = page.locator('[data-test-id="Step2.errorBanner"]');
-  if (await banner.isVisible()) {
-    await test.step('Niektoré ponuky sa nenačítali → „Skúsiť znova“', async () => {
+  if (!(await banner.isVisible())) return;
+
+  if (jeCielNacitany(api, scenar)) {
+    await test.step(`Niektoré ponuky sa nenačítali, ${scenar.poistovna} je načítaná → neopakujem`, async () => {});
+  } else {
+    await test.step(`${scenar.poistovna} sa nenačítala → „Skúsiť znova“`, async () => {
       const pred = api.odoslane;
       await page.locator('[data-test-id="Step2.errorBanner.retry"]').click();
       await pockajNaCeny(page, api, pred);
     });
   }
-
-  return { bannerStale: await banner.isVisible() };
 }
 
 // Zapne pripoistenie športov (režim „Vlastné pripoistenia“)
-async function zapniSporty(page, api) {
+async function zapniSporty(page, api, scenar) {
   await test.step('Pripoistenie športov', async () => {
     await page.locator('[data-test-id="Step2.Mode.custom"]').click();
     api.vymaz();
     const pred = api.odoslane;
     await page.locator('[data-test-id="Step2.Bonus.sporty"]').check();
-    await nacitajCeny(page, api, pred);
+    await nacitajCeny(page, api, scenar, pred);
   });
 }
 
