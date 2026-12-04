@@ -3,7 +3,8 @@
 // =============================================================
 //
 // Pre každý scenár z data/scenare.js:
-//   1. vyplní krok 1 a počká na všetky ceny (pri chybe raz „Skúsiť znova“)
+//   1. vyplní krok 1 a počká na všetky ceny (ak sa nenačíta cieľová
+//      poisťovňa, raz klikne „Skúsiť znova“)
 //   2. pri športe zapne pripoistenie športov
 //   3. porovná každú cenu na stránke s cenou, ktorú vrátilo API
 //   4. overí, že cieľová poisťovňa / produkt má cenu a dá sa kúpiť
@@ -30,8 +31,8 @@ test.describe('Poistenie.sk – kalkulačka', () => {
 
       // ---------- Krok 2 ----------
       await test.step('Krok 2 – načítanie cien', async () => {
-        await k.nacitajCeny(page, api);
-        if (scenar.sport) await k.zapniSporty(page, api);
+        await k.nacitajCeny(page, api, scenar);
+        if (scenar.sport) await k.zapniSporty(page, api, scenar);
       });
 
       const karty = await test.step('Krok 2 – čítanie ponúk', () => k.precitajKarty(page));
