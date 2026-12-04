@@ -2,8 +2,6 @@
 const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
-  testDir: './tests',
-
   timeout: 30000,
 
   reporter: 'html',
@@ -14,4 +12,18 @@ module.exports = defineConfig({
     screenshot: 'only-on-failure',
     trace: 'on-first-retry',
   },
+
+  // Dve samostatné skupiny testov:
+  //   cvicne    – cvičné testy na app-a / app-b (priečinok tests/)
+  //   poistenie – testy poistenie.sk a Európskej (priečinok poistenie-sk/)
+  projects: [
+    {
+      name: 'cvicne',
+      testDir: './tests',
+    },
+    {
+      name: 'poistenie',
+      testDir: './poistenie-sk',
+    },
+  ],
 });
