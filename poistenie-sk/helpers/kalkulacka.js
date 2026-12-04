@@ -178,6 +178,15 @@ async function vyplnKrok1(page, scenar) {
     }
   });
 
+  if (scenar.rodina) {
+    await test.step('Cestujete ako rodina? → áno', async () => {
+      // Prepínač sa ukáže až po zadaní dospelého a dieťaťa; nemá data-test-id
+      const rodina = page.locator('app-wizard-step1').getByLabel('Cestujete ako rodina?');
+      await rodina.check();
+      await expect(rodina).toBeChecked();
+    });
+  }
+
   await test.step('Vypočítať ceny', async () => {
     await pole('Step1.submit').click();
     await expect(page.locator('app-wizard-step2')).toBeVisible({ timeout: 60_000 });
@@ -270,6 +279,7 @@ async function precitajKarty(page) {
 
 module.exports = {
   normalizuj,
+  cenaVCentoch,
   formatCeny,
   terminCesty,
   sledujApi,
