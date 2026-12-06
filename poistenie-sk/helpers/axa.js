@@ -39,6 +39,11 @@ function pripoisteniaAxa(scenar) {
   return zoznam;
 }
 
+// Krajiny, ktoré AXA píše inak ako poistenie.sk
+const NAZVY_AXA = {
+  'Srílanka': 'Srí Lanka',
+};
+
 const ZONY = {
   252: /^Európa/,
   253: /^Celý Svet/,
@@ -113,6 +118,11 @@ async function nastavPocet(page, skupina, cielovy) {
 async function vyplnAxa(page, scenar) {
   const stav = sledujAxa(page);
   page.axaStav = stav; // použije precitajCenyAxa
+
+  // Pri zmene (napr. pripoistenie k rodine) môže AXA ukázať okno
+  // „Dodatočná zľava už nie je aktívna“ → zavrieť a pokračovať
+  await page.addLocatorHandler(page.getByText('Dodatočná zľava už nie je aktívna'),
+    () => page.locator('button', { hasText: /^\s*zavrieť\s*$/i }).first().click());
   const termin = terminIso(scenar.dni);
   const skupiny = vekoveSkupiny(scenar.veky);
 
@@ -145,7 +155,8 @@ async function vyplnAxa(page, scenar) {
     });
   }
 
-  const ciel = scenar.destinacia.nazov ?? String(ZONY[scenar.destinacia.zona]);
+  const krajina = NAZVY_AXA[scenar.destinacia.nazov] ?? scenar.destinacia.nazov;
+  const ciel = krajina ?? String(ZONY[scenar.destinacia.zona]);
   await test.step(`Cieľová destinácia: ${ciel}`, async () => {
     await page.locator('#destination-ui').click();
     const zoznam = page.locator('#listbox-destination');
@@ -153,9 +164,9 @@ async function vyplnAxa(page, scenar) {
       await zoznam.getByRole('option', { name: ZONY[scenar.destinacia.zona] }).click();
     } else {
       await zoznam.locator('li', { hasText: 'Vybrať konkrétnu krajinu' }).click();
-      await zoznam.locator('input').fill(scenar.destinacia.nazov);
-      await zoznam.locator('li', { hasText: new RegExp(`^${scenar.destinacia.nazov}$`) }).click();
-      await expect(page.locator('#destination-ui')).toHaveText(scenar.destinacia.nazov);
+      await zoznam.locator('input').fill(krajina);
+      await zoznam.locator('li', { hasText: new RegExp(`^${krajina}$`) }).click();
+      await expect(page.locator('#destination-ui')).toHaveText(krajina);
     }
     await pockajNaPrepocet(page, stav);
   });
@@ -192,7 +203,10 @@ async function precitajCenyAxa(page, scenar) {
     if (pripoistenia.length && cena != null) {
       cena = await test.step(`${variant}: ${pripoistenia.map(p => p.nazov).join(' + ')}`, async () => {
         // Výber variantu zruší vybrané pripoistenia → vyberáme ich pri každom variante znova
-        await page.locator(`#variant${i}-select`).click();
+        // S pripoistením sa variant nemusí dať vybrať (tlačidlo je neaktívne)
+        const vyber = page.locator(`#variant${i}-select`);
+        if (!(await vyber.isEnabled())) return null;
+        await vyber.click({ timeout: 10_000 });
         await pockajNaPrepocet(page, stav);
         await expect(page.locator('#cart-variant-value')).toHaveText(new RegExp(variant, 'i'));
 

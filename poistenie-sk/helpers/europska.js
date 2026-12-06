@@ -127,8 +127,10 @@ async function vypocet(page, scenar, druh) {
   };
 
   await test.step('Otvorenie kalkulačky Európskej', async () => {
-    await page.goto(URL, { waitUntil: 'domcontentloaded' });
-    await page.locator('#ecp_obj_destination_selector').waitFor({ state: 'attached' });
+    await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await expect(page.locator('#ecp_obj_destination_selector'),
+      'Európska: kalkulačka sa nenačítala (stránka je zablokovaná alebo sa zmenila)')
+      .toBeAttached({ timeout: 30_000 });
   });
 
   const destinacia = await najdiDestinaciu(page, scenar);
