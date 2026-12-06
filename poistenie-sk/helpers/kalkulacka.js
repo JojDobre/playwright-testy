@@ -189,7 +189,17 @@ async function vyplnKrok1(page, scenar) {
 
   await test.step('Vypočítať ceny', async () => {
     await pole('Step1.submit').click();
-    await expect(page.locator('app-wizard-step2')).toBeVisible({ timeout: 60_000 });
+    const krok2 = page.locator('app-wizard-step2');
+    try {
+      await expect(krok2).toBeVisible({ timeout: 60_000 });
+    } catch (chyba) {
+      // Formulár sa neodoslal – vypíšeme validačné hlášky zo stránky
+      const hlasky = await page.locator('app-wizard-step1')
+        .locator('.invalid-feedback, .text-danger, [class*="error"]')
+        .allInnerTexts();
+      const text = hlasky.map(t => t.trim()).filter(Boolean).join(' | ');
+      throw new Error(`Formulár v kroku 1 sa neodoslal. ${text || chyba.message}`);
+    }
   });
 }
 

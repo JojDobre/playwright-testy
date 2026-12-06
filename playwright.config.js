@@ -6,6 +6,9 @@ module.exports = defineConfig({
 
   reporter: 'html',
 
+  // Koľko testov beží naraz (každý vo vlastnom prehliadači)
+  workers: 4,
+
   use: {
     browserName: 'chromium',
     headless: false,
