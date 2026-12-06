@@ -39,6 +39,9 @@ test.describe('Porovnanie cien – poistenie.sk vs kalkulačky poisťovní', () 
     if (!kal) continue;
 
     test(`${scenar.id} – ${scenar.popis} – vs ${kal.nazov}`, async ({ page, context }, testInfo) => {
+      // Vstupné dáta pre tabuľku výsledkov (reporters/tabulka-reporter.js)
+      await testInfo.attach('scenar.json', { contentType: 'application/json', body: JSON.stringify(scenar) });
+
       const dovod = kal.nepodporovane(scenar);
       test.skip(!!dovod, dovod);
 
