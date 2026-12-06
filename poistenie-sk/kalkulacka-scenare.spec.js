@@ -1,8 +1,8 @@
 // =============================================================
-// Poistenie.sk – kalkulácia cestovného poistenia pre TOP 20 scenárov
+// Poistenie.sk – kalkulácia cestovného poistenia pre TOP 20 + rozšírené scenáre
 // =============================================================
 //
-// Pre každý scenár z data/scenare.js:
+// Pre každý scenár z data/scenare.js a data/scenare-rozsirene.js:
 //   1. vyplní krok 1 a počká na všetky ceny (ak sa nenačíta cieľová
 //      poisťovňa, raz klikne „Skúsiť znova“)
 //   2. pri športe zapne pripoistenie športov
@@ -12,11 +12,15 @@
 // Chyby iných poisťovní test neruší – zapíšu sa ako varovanie do reportu.
 
 const { test, expect } = require('@playwright/test');
-const scenare = require('./data/scenare');
+const scenare = [
+  ...require('./data/scenare'),          // TOP 20
+  ...require('./data/scenare-rozsirene'), // rozšírené (EXT-013 až EXT-100)
+];
 const k = require('./helpers/kalkulacka');
 
 test.describe('Poistenie.sk – kalkulačka', () => {
-  test.describe.configure({ timeout: 180_000 });
+  // Scenáre sú nezávislé → bežia paralelne (počet naraz = workers v configu)
+  test.describe.configure({ mode: 'parallel', timeout: 180_000 });
 
   for (const scenar of scenare) {
     test(`${scenar.id} – ${scenar.popis}`, async ({ page }, testInfo) => {
@@ -59,7 +63,15 @@ test.describe('Poistenie.sk – kalkulačka', () => {
         body: JSON.stringify({
           scenar,
           termin: k.terminCesty(scenar.dni),
-          ponuky,
+          // Zozbierané dáta – podklad na porovnanie s kalkulačkami poisťovní
+          ponuky: ponuky.map(p => ({
+            produktId: p.produktId,
+            poistovna: p.api?.poistovna ?? null,
+            produkt: p.api?.produkt ?? null,
+            opakovaneCesty: p.opakovaneCesty,
+            cenaStranka: p.cena,   // v centoch
+            cenaApi: p.api?.cena ?? null,
+          })),
           chybyApi: [...api.chyby.values()],
           nedostupne: [...api.nedostupne.values()],
           konzola: api.konzola,
