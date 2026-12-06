@@ -1,8 +1,8 @@
 // =============================================================
-// Poistenie.sk – kalkulácia cestovného poistenia pre TOP 20 scenárov
+// Poistenie.sk – kalkulácia cestovného poistenia pre TOP 20 + ďalších 40 scenárov
 // =============================================================
 //
-// Pre každý scenár z data/scenare.js:
+// Pre každý scenár z data/scenare.js a data/scenare-dalsie40.js:
 //   1. vyplní krok 1 a počká na všetky ceny (ak sa nenačíta cieľová
 //      poisťovňa, raz klikne „Skúsiť znova“)
 //   2. pri športe zapne pripoistenie športov
@@ -12,7 +12,10 @@
 // Chyby iných poisťovní test neruší – zapíšu sa ako varovanie do reportu.
 
 const { test, expect } = require('@playwright/test');
-const scenare = require('./data/scenare');
+const scenare = [
+  ...require('./data/scenare'),          // TOP 20
+  ...require('./data/scenare-dalsie40'), // ďalších 40 (EXT-013 až EXT-052)
+];
 const k = require('./helpers/kalkulacka');
 
 test.describe('Poistenie.sk – kalkulačka', () => {
