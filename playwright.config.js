@@ -4,7 +4,16 @@ const { defineConfig } = require('@playwright/test');
 module.exports = defineConfig({
   timeout: 30000,
 
-  reporter: 'html',
+  reporter: [
+    ['list'],
+    // Podrobný report Playwrightu (kroky, snímky) – otvorí sa cez odkaz v tabuľke
+    ['html', { open: 'never' }],
+    // Tabuľka výsledkov v štýle Excelu – po behu sa sama otvorí (tabulka-report/index.html)
+    ['./reporters/tabulka-reporter.js', { open: 'always' }],
+  ],
+
+  // Koľko testov beží naraz (každý vo vlastnom prehliadači)
+  workers: 4,
 
   use: {
     browserName: 'chromium',
