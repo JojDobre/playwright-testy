@@ -105,8 +105,14 @@ const ciel = scenar => scenar.destinacia.zona
 
 async function vyberDestinaciu(page, scenar) {
   const hladam = normalizuj(ciel(scenar));
-  const moznosti = await page.locator('#ecp_obj_destination_selector option').evaluateAll(
-    opts => opts.map(o => ({ value: o.value, text: o.textContent.trim() })).filter(o => o.value));
+  const citaj = () => page.locator('#ecp_obj_destination_selector option').evaluateAll(
+    opts => opts.map(o => ({ value: o.value, text: o.textContent.trim() })).filter(o => o.value && o.text));
+
+  // Krajiny sa do zoznamu dopĺňajú až po načítaní stránky → čakáme, kým tam sú
+  await expect.poll(async () => (await citaj()).length, {
+    message: 'Európska: zoznam destinácií ostal prázdny (krajiny sa nenačítali)', timeout: 30_000,
+  }).toBeGreaterThan(50);
+  const moznosti = await citaj();
 
   const vyber = moznosti.find(o => normalizuj(o.text) === hladam)
     ?? moznosti.find(o => normalizuj(o.text).startsWith(hladam))
