@@ -14,7 +14,9 @@
 //
 // Celoročné poistenie (typCesty 2):
 //   políčko „Chcem ročné poistenie“, platí vždy pre CELÝ SVET,
-//   začiatok = zajtra, jedna cesta max. 45 dní (DLZKA_CESTY_ROCNE).
+//   začiatok = zajtra. Počíta sa DVAKRÁT: jedna cesta max. 45 dní
+//   (porovnáva sa s poistenie.sk) a max. 90 dní (produkty s príponou
+//   „(90 DNI)“ – ak ich poistenie.sk nemá, zapíše sa len varovanie).
 //
 // Účel cesty:  turistika → „oddych“, pracovná → „služobná“ (nemanuálna / manuálna)
 //
@@ -26,7 +28,8 @@ const { cenaVCentoch, normalizuj } = require('./kalkulacka');
 
 const URL = 'https://www.europska.sk/online-poistenie';
 const CENA_ZAJAZDU = '500';
-const DLZKA_CESTY_ROCNE = 45; // 45 alebo 90 – OVERIŤ, čomu zodpovedá poistenie.sk
+const DLZKY_CESTY_ROCNE = [45, 90]; // prvá sa porovnáva s poistenie.sk, ďalšie sú varianty
+const PRIPONA_VARIANTU = dlzka => ` (${dlzka} DNI)`;
 const MAX_OSOB = 10;          // v zoznamoch počtu osôb je 0–10
 
 // Vekové pásma Európskej: dospelí 18–69, deti 0–17, seniori 70+
@@ -269,7 +272,7 @@ async function precitajVysledky(page) {
 // Jeden výpočet (základ alebo komplex)
 // -------------------------------------------------------------
 
-async function vypocet(page, scenar, druh) {
+async function vypocet(page, scenar, druh, dlzkaCesty = DLZKY_CESTY_ROCNE[0]) {
   const rocne = scenar.typCesty === 2;
   const osoby = pocty(scenar.veky);
   const pracovna = scenar.ucel === 2 || scenar.ucel === 4;
@@ -305,13 +308,16 @@ async function vypocet(page, scenar, druh) {
 
   if (rocne) {
     const od = terminIso(1).od;
-    await test.step(`Ročné od ${od}, cesty max. ${DLZKA_CESTY_ROCNE} dní`, async () => {
+    const dostupna = await test.step(`Ročné od ${od}, cesty max. ${dlzkaCesty} dní`, async () => {
       await page.locator('#obj_form_produkt_trvanie_rocna').check();
       await page.locator('#obj_form_trvanie_rocna_od').fill(od);
       // Pri manuálnej práci stránka sama vyberie 45 dní a 90 zakáže
-      const dlzka = page.locator(`#obj_form_trvanie_cesty_${DLZKA_CESTY_ROCNE}`);
-      if (await dlzka.isEnabled()) await dlzka.check();
+      const dlzka = page.locator(`#obj_form_trvanie_cesty_${dlzkaCesty}`);
+      if (!(await dlzka.isEnabled())) return false;
+      await dlzka.check();
+      return true;
     });
+    if (!dostupna) return null; // táto dĺžka cesty sa pre scenár nedá zvoliť
   } else {
     const termin = terminIso(scenar.dni);
     await test.step(`Jednorazová cesta ${termin.od} – ${termin.do}`, async () => {
@@ -356,9 +362,27 @@ async function vypocet(page, scenar, druh) {
 // -------------------------------------------------------------
 
 async function vypocitajEuropska(page, scenar) {
-  const zaklad = await test.step('Európska – základ (liečebné náklady)', () => vypocet(page, scenar, 'zaklad'));
-  const komplex = await test.step('Európska – komplex (LN + storno + batožina + zodpovednosť)', () => vypocet(page, scenar, 'komplex'));
-  return { ...zaklad, ...komplex };
+  const dlzky = scenar.typCesty === 2 ? DLZKY_CESTY_ROCNE : [undefined];
+  const ceny = {};
+
+  for (const [i, dlzka] of dlzky.entries()) {
+    const nazov = dlzka ? ` – cesty max. ${dlzka} dní` : '';
+    const zaklad = await test.step(`Európska – základ (liečebné náklady)${nazov}`, () => vypocet(page, scenar, 'zaklad', dlzka));
+    const komplex = await test.step(`Európska – komplex (LN + storno + batožina + zodpovednosť)${nazov}`, () => vypocet(page, scenar, 'komplex', dlzka));
+    if (!zaklad && !komplex) {
+      test.info().annotations.push({ type: 'poznámka', description: `Európska: variant ${dlzka} dní sa pre tento scenár nedá zvoliť` });
+      continue;
+    }
+    // Prvá dĺžka = hlavné porovnanie, ďalšie dostanú príponu „(90 DNI)“
+    for (const [produkt, cena] of Object.entries({ ...zaklad, ...komplex })) {
+      ceny[i === 0 ? produkt : produkt + PRIPONA_VARIANTU(dlzka)] = cena;
+    }
+  }
+  return ceny;
 }
 
-module.exports = { vypocitajEuropska, nepodporovane };
+// Produkty, ktoré poistenie.sk nemusí mať (varianty ročného poistenia) –
+// ak chýbajú na poistenie.sk, je to len varovanie, nie chyba
+const volitelny = produkt => DLZKY_CESTY_ROCNE.slice(1).some(d => produkt.endsWith(PRIPONA_VARIANTU(d)));
+
+module.exports = { vypocitajEuropska, nepodporovane, volitelny };

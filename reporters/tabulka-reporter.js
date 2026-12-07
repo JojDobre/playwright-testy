@@ -209,7 +209,7 @@ const STLPCE = [
   ['vysledok', 'Výsledok', r => r.vysledokText],
   ['dovod', 'Dôvod', r => r.dovod],
   ['cena', 'Cena / zhoda', r => r.porovnanie
-    ? 'zhoda ' + r.porovnanie.tabulka.filter(t => t.zhoda === 'áno').length + '/' + r.porovnanie.tabulka.length
+    ? 'zhoda ' + r.porovnanie.tabulka.filter(t => t.zhoda === 'áno').length + '/' + r.porovnanie.tabulka.filter(t => !/^len /.test(t.zhoda)).length
     : r.cena],
   ['varovanie', 'Varovania', r => r.varovania.length ? r.varovania.length + '× ' + r.varovania[0].split('\\n')[0] : ''],
   ['trvanie', 'Trvanie', r => (r.trvanie / 1000).toFixed(0) + ' s'],
