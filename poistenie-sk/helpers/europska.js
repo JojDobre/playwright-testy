@@ -105,23 +105,76 @@ const ciel = scenar => scenar.destinacia.zona
 // ktorý má onchange="checkCoverage()". Hodnotu nastavíme cez jQuery
 // (rovnako ako to robí select2) – je to spoľahlivejšie ako klikanie.
 
+// Cookie lišta: kým nie je potvrdená, stránka nemusí načítať všetko
+async function potvrdCookies(page) {
+  const tlacidlo = page.getByRole('button', { name: /prijať|súhlas|akceptovať|povoliť všetk|accept|allow all/i }).first();
+  await tlacidlo.click({ timeout: 5_000 }).catch(() => {});
+}
+
+// Výber krajiny klikaním: otvoriť select2, napísať názov, kliknúť na výsledok
+async function vyberCezSelect2(page, scenar) {
+  const hladam = normalizuj(ciel(scenar));
+  const otvor = page.locator('#ecp_obj_destination_selector + .select2, #select2-ecp_obj_destination_selector-container').first();
+  if (!(await otvor.count())) throw new Error(`Európska: zoznam destinácií je prázdny a select2 sa nenašiel.\n${await popisStranky(page)}`);
+  await otvor.click();
+
+  const hladanie = page.locator('.select2-container--open .select2-search__field');
+  if (await hladanie.count()) await hladanie.fill(ciel(scenar));
+
+  const vysledky = page.locator('.select2-container--open .select2-results__option');
+  await expect.poll(async () => (await vysledky.allInnerTexts()).filter(t => !/hľadá|načítava|searching|loading/i.test(t)).length,
+    { timeout: 15_000 }).toBeGreaterThan(0).catch(() => {});
+  const texty = (await vysledky.allInnerTexts()).map(t => t.trim());
+  const i = [texty.findIndex(t => normalizuj(t) === hladam), texty.findIndex(t => normalizuj(t).startsWith(hladam))].find(x => x >= 0);
+  if (i === undefined) {
+    throw new Error(`Európska: v zozname destinácií som nenašiel „${ciel(scenar)}“ ani klikaním. ` +
+      `Select2 ponúka (${texty.length}): ${texty.slice(0, 40).join(', ')}\n${await popisStranky(page)}`);
+  }
+  await vysledky.nth(i).click();
+}
+
+// Čo je na stránke – do chybovej hlášky, keď sa niečo nenájde
+async function popisStranky(page) {
+  const info = await page.evaluate(() => ({
+    url: location.href,
+    selectov: document.querySelectorAll('#ecp_obj_destination_selector').length,
+    moznosti: document.querySelectorAll('#ecp_obj_destination_selector option').length,
+    jquery: typeof window.jQuery,
+    coverageData: typeof window.coverageData,
+    text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 400),
+  }));
+  return `Stránka: ${info.url} | selectov: ${info.selectov}, možností: ${info.moznosti}, jQuery: ${info.jquery}, ` +
+    `coverageData: ${info.coverageData}\nText: ${info.text}`;
+}
+
 async function vyberDestinaciu(page, scenar) {
   const hladam = normalizuj(ciel(scenar));
   const citaj = () => page.locator('#ecp_obj_destination_selector option').evaluateAll(
     opts => opts.map(o => ({ value: o.value, text: o.textContent.trim() })).filter(o => o.value && o.text));
 
-  // Krajiny sa do zoznamu dopĺňajú až po načítaní stránky → čakáme, kým tam sú
-  await expect.poll(async () => (await citaj()).length, {
-    message: 'Európska: zoznam destinácií ostal prázdny (krajiny sa nenačítali)', timeout: 30_000,
-  }).toBeGreaterThan(50);
-  const moznosti = await citaj();
+  // Krajiny sa do zoznamu môžu dopĺňať až po načítaní stránky → chvíľu čakáme
+  await expect.poll(async () => (await citaj()).length, { timeout: 15_000 })
+    .toBeGreaterThan(50).catch(() => {});
+  let moznosti = await citaj();
 
-  const vyber = moznosti.find(o => normalizuj(o.text) === hladam)
+  // Záloha: zoznam je stále prázdny → vyberieme krajinu klikaním v select2
+  if (moznosti.length < 50) {
+    await vyberCezSelect2(page, scenar);
+    moznosti = await citaj();
+    if (moznosti.length < 50) { // krajina je vybraná klikaním, <select> zostal prázdny
+      await potvrdUpozornenie(page);
+      return ciel(scenar);
+    }
+  }
+
+  const aktualna = await page.locator('#ecp_obj_destination_selector').inputValue().catch(() => '');
+  const vyber = moznosti.find(o => o.value === aktualna && normalizuj(o.text) === hladam)
+    ?? moznosti.find(o => normalizuj(o.text) === hladam)
     ?? moznosti.find(o => normalizuj(o.text).startsWith(hladam))
     ?? moznosti.find(o => hladam.startsWith(normalizuj(o.text)));
   if (!vyber) {
     throw new Error(`Európska: v zozname destinácií som nenašiel „${ciel(scenar)}“. ` +
-      `Zoznam ponúka (${moznosti.length}): ${moznosti.map(o => o.text).join(', ')}`);
+      `Zoznam ponúka (${moznosti.length}): ${moznosti.map(o => o.text).join(', ')}\n${await popisStranky(page)}`);
   }
 
   const kategoria = await page.evaluate(id => {
@@ -136,12 +189,17 @@ async function vyberDestinaciu(page, scenar) {
     throw new Error(`Európska nepoistí cestu do krajiny ${vyber.text} (kategória 2 – poistenie nie je možné uzavrieť)`);
   }
 
-  // kategória 3/4 = upozornenie, ktoré treba potvrdiť
+  await potvrdUpozornenie(page);
+  return vyber.text;
+}
+
+// Kategória krajiny 3/4 = upozornenie, ktoré treba potvrdiť (OK)
+async function potvrdUpozornenie(page) {
   const upozornenie = page.locator('#dialog_warning_coverage');
+  await upozornenie.waitFor({ state: 'visible', timeout: 2_000 }).catch(() => {});
   if (await upozornenie.isVisible().catch(() => false)) {
     await upozornenie.locator('.dialog_bt_zrusit').click();
   }
-  return vyber.text;
 }
 
 // -------------------------------------------------------------
@@ -194,6 +252,7 @@ async function vypocet(page, scenar, druh) {
       'Európska: kalkulačka sa nenačítala (stránka je zablokovaná alebo sa zmenila)')
       .toBeAttached({ timeout: 30_000 });
     await page.waitForFunction(() => typeof window.jQuery === 'function', null, { timeout: 15_000 });
+    await potvrdCookies(page);
   });
 
   if (rocne) {
