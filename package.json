@@ -10,6 +10,8 @@
     "test": "playwright test",
     "test:poistenie": "playwright test --project=poistenie",
     "test:poistenie:ui": "playwright test --project=poistenie --ui",
+    "test:porovnanie": "playwright test --project=poistenie porovnanie-kalkulacky",
+    "test:porovnanie:ui": "playwright test --project=poistenie porovnanie-kalkulacky --ui",
     "test:cvicne": "playwright test --project=cvicne"
   },
   "keywords": [],

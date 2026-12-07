@@ -24,6 +24,8 @@ test.describe('Poistenie.sk – kalkulačka', () => {
 
   for (const scenar of scenare) {
     test(`${scenar.id} – ${scenar.popis}`, async ({ page }, testInfo) => {
+      // Vstupné dáta pre tabuľku výsledkov (reporters/tabulka-reporter.js)
+      await testInfo.attach('scenar.json', { contentType: 'application/json', body: JSON.stringify(scenar) });
       if (scenar.poznamka) {
         testInfo.annotations.push({ type: 'poznámka', description: scenar.poznamka });
       }
