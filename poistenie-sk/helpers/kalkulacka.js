@@ -58,12 +58,14 @@ function sledujApi(page) {
     chyby: new Map(),     // "produktId|typCesty" → text chyby
     nedostupne: new Map(),// produkty, ktoré pre zadanie neplatia (HTTP 422)
     konzola: [],          // chyby z konzoly prehliadača
+    zaseknute: [],        // karty, ktoré sa stále načítavajú, hoci ich API zlyhalo
 
     // Vymaže výsledky pred novým výpočtom (napr. po zapnutí športov)
     vymaz() {
       this.ceny.clear();
       this.chyby.clear();
       this.nedostupne.clear();
+      this.zaseknute = [];
     },
   };
 
@@ -126,6 +128,7 @@ function sledujApi(page) {
 // Čitateľný zoznam chýb do správy testu
 function popisChyb(api) {
   const riadky = [...api.chyby.values()].map(t => `  • API ${t}`);
+  for (const id of api.zaseknute) riadky.push(`  • karta produktu ${id} sa stále načítava (jej API zlyhalo)`);
   for (const t of new Set(api.konzola)) riadky.push(`  • konzola: ${t}`);
   return riadky.length ? `Chyby počas načítania:\n${riadky.join('\n')}` : 'Žiadne chyby API ani konzoly.';
 }
@@ -217,7 +220,26 @@ async function pockajNaCeny(page, api, odoslanePred = 0) {
     message: 'API neodpovedalo na všetky požiadavky', timeout: 90_000,
   }).toBe(0);
 
-  await expect(page.locator('app-wizard-step2 .spinner-border')).toHaveCount(0, { timeout: 30_000 });
+  // Čo sa ešte „točí“: karta produktu („Step2.CalculationResult.Pending.14“) alebo iná časť stránky
+  const spinnery = () => page.locator('app-wizard-step2 .spinner-border').evaluateAll(prvky => prvky.map(p => {
+    const obal = p.closest('[data-test-id]');
+    return obal ? obal.getAttribute('data-test-id') : (p.parentElement?.innerText || 'neznáme miesto').trim().slice(0, 80);
+  }));
+  // Karta produktu, ktorého API zlyhalo, sa už nedotočí – to je len varovanie (iná poisťovňa)
+  const zlyhaneId = () => new Set([...api.chyby.keys()].map(k => k.split('|')[0]));
+  const jeZlyhana = miesto => zlyhaneId().has(miesto.match(/Pending\.(\d+)$/)?.[1]);
+
+  let zostava = [];
+  try {
+    await expect.poll(async () => {
+      zostava = (await spinnery()).filter(m => !jeZlyhana(m));
+      return zostava.length;
+    }, { timeout: 30_000 }).toBe(0);
+  } catch {
+    throw new Error(`API odpovedalo na všetky požiadavky (${api.odoslane}), ale stránka sa stále načítava: ` +
+      `${zostava.join(', ')}.\n${popisChyb(api)}`);
+  }
+  api.zaseknute = (await spinnery()).filter(jeZlyhana).map(m => m.match(/(\d+)$/)[1]);
 }
 
 // Má API cenu pre cieľovú poisťovňu (a produkt) zo scenára?
@@ -269,7 +291,9 @@ async function precitajKarty(page) {
   for (const karta of await karty.all()) {
     // napr. „Step2.CalculationResult.65“ alebo „Step2.CalculationResult.84.repeatedTrips“
     const testId = await karta.getAttribute('data-test-id');
-    const [, produktId, doplnok] = testId.match(/CalculationResult\.(\d+)(?:\.(\w+))?$/);
+    const zhoda = testId.match(/CalculationResult\.(\d+)(?:\.(\w+))?$/);
+    if (!zhoda) continue; // napr. „…Pending.14“ – karta, ktorá sa nedotočila (je vo varovaniach)
+    const [, produktId, doplnok] = zhoda;
 
     const cenaText = await karta
       .locator(`[data-test-id="Step2.CalculationResult.Price.${produktId}"]`)

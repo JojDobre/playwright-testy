@@ -193,7 +193,8 @@ function html(data) {
 const DATA = ${json};
 const STLPCE = [
   ['id', 'ID', r => r.scenar?.id ?? ''],
-  ['test', 'Test', r => r.porovnanie ? 'vs ' + r.porovnanie.kalkulacka : r.subor.replace('.spec.js', '')],
+  ['test', 'Test', r => r.porovnanie ? 'vs ' + r.porovnanie.kalkulacka
+    : (r.nazov.match(/ – (vs \\S+)$/)?.[1] ?? r.subor.replace('.spec.js', ''))],
   ['popis', 'Popis', r => r.scenar?.popis ?? r.nazov],
   ['poistovna', 'Cieľová poisťovňa', r => [r.scenar?.poistovna, r.scenar?.produkt].filter(Boolean).join(' – ')],
   ['destinacia', 'Destinácia', r => r.destinacia],
