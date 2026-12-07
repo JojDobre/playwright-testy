@@ -143,8 +143,11 @@ async function vyplnKrok1(page, scenar) {
 
   await test.step('Otvorenie kalkulačky', async () => {
     await page.goto('/cestovne/', { waitUntil: 'domcontentloaded' });
-    await page.locator('[data-element="travel-element"]').click();
-    await expect(page).toHaveURL(/\/cestovne\/krok1/);
+    // Klik niekedy príde skôr, než je stránka pripravená → skúsiť znova
+    await expect(async () => {
+      await page.locator('[data-element="travel-element"]').click();
+      await expect(page).toHaveURL(/\/cestovne\/krok1/, { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(page.locator('app-wizard-step1')).toBeVisible();
   });
 
