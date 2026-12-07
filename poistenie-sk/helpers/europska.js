@@ -44,6 +44,8 @@ const ZONY = {
 const ALIASY = {
   'USA': 'SPOJENÉ ŠTÁTY AMERICKÉ',
   'Ruská federácia (Rusko) - Európska časť': 'RUSKO',
+  'Ruská federácia (Rusko) - Neeurópska časť': 'RUSKO',
+  'Srílanka': 'SRÍ LANKA',
   'Južná Kórea': 'KÓREA',
   'Veľká Británia': 'VEĽKÁ BRITÁNIA',
 };
