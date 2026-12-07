@@ -25,7 +25,7 @@ const europska = require('./helpers/europska');
 const KALKULACKY = [
   { nazov: 'AXA', poistovna: 'AXA ASSISTANCE', vypocitaj: axa.vypocitajAxa, nepodporovane: axa.nepodporovane },
   { nazov: 'Allianz', poistovna: 'ALLIANZ', vypocitaj: allianz.vypocitajAllianz, nepodporovane: allianz.nepodporovane },
-  { nazov: 'Európska', poistovna: 'EUROPSKA CESTOVNA POISTOVNA', vypocitaj: europska.vypocitajEuropska, nepodporovane: europska.nepodporovane },
+  { nazov: 'Európska', poistovna: 'EUROPSKA CESTOVNA POISTOVNA', vypocitaj: europska.vypocitajEuropska, nepodporovane: europska.nepodporovane, volitelny: europska.volitelny },
 ];
 
 const kalkulackaPre = scenar =>
@@ -81,13 +81,16 @@ test.describe('Porovnanie cien – poistenie.sk vs kalkulačky poisťovní', () 
 
       // ---------- 3. porovnanie ----------
       const produkty = [...new Set([...Object.keys(cenyPoistenie), ...Object.keys(cenyKalkulacka)])];
+      // Variant, ktorý ponúka len kalkulačka (napr. Európska ročné „(90 DNI)“) → len varovanie
+      const lenVariant = p => cenyPoistenie[p] == null && !!kal.volitelny?.(p);
       const tabulka = produkty.map(p => ({
         produkt: p,
         'poistenie.sk': k.formatCeny(cenyPoistenie[p]),
         [kal.nazov]: k.formatCeny(cenyKalkulacka[p]),
         rozdiel: cenyPoistenie[p] != null && cenyKalkulacka[p] != null
           ? k.formatCeny(cenyPoistenie[p] - cenyKalkulacka[p]) : '—',
-        zhoda: (cenyPoistenie[p] ?? null) === (cenyKalkulacka[p] ?? null) ? 'áno' : 'NIE',
+        zhoda: lenVariant(p) ? 'len ' + kal.nazov
+          : (cenyPoistenie[p] ?? null) === (cenyKalkulacka[p] ?? null) ? 'áno' : 'NIE',
       }));
 
       console.log(`\n===== ${scenar.id} – poistenie.sk vs ${kal.nazov} (bežná cena) =====`);
@@ -100,6 +103,13 @@ test.describe('Porovnanie cien – poistenie.sk vs kalkulačky poisťovní', () 
       await test.step('Kontrola: rovnaké produkty a ceny', () => {
         expect(produkty.length, `Ani poistenie.sk, ani ${kal.nazov} neponúkli žiadny produkt`).toBeGreaterThan(0);
         for (const p of produkty) {
+          if (lenVariant(p)) {
+            const rovnaka = Object.keys(cenyPoistenie).find(q => cenyPoistenie[q] === cenyKalkulacka[p]);
+            testInfo.annotations.push({ type: 'varovanie', description:
+              `${kal.nazov} ponúka aj ${p} za ${k.formatCeny(cenyKalkulacka[p])} – poistenie.sk tento variant neponúka` +
+              (rovnaka ? ` (pozor: poistenie.sk má rovnakú cenu pri ${rovnaka})` : '') });
+            continue;
+          }
           expect.soft(cenyPoistenie[p] ?? null,
             `${p}: poistenie.sk ${k.formatCeny(cenyPoistenie[p])} vs ${kal.nazov} ${k.formatCeny(cenyKalkulacka[p])}`)
             .toBe(cenyKalkulacka[p] ?? null);
