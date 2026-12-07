@@ -206,21 +206,49 @@ async function potvrdUpozornenie(page) {
 // Výsledky
 // -------------------------------------------------------------
 
+// -------------------------------------------------------------
+// Captcha („príliš veľa požiadaviek“)
+// -------------------------------------------------------------
+// Európska po veľa vyhľadávaniach z jednej IP adresy chce captchu.
+// Test ju NEOBCHÁDZA:
+//   – s viditeľným prehliadačom (--headed) počká, kým ju vyriešiš ručne
+//     (max. CAKANIE_NA_CAPTCHU), a pokračuje,
+//   – bez viditeľného prehliadača sa test preskočí s dôvodom „captcha“.
+const CAKANIE_NA_CAPTCHU = 5 * 60_000;
+const jeCaptcha = async page => /príliš veľa požiadaviek/i.test(await page.locator('body').innerText().catch(() => ''));
+
+async function vyriesCaptchu(page) {
+  const viditelny = test.info().project.use.headless === false;
+  if (!viditelny) {
+    test.skip(true, 'Európska chce captchu (príliš veľa požiadaviek) – spusti neskôr alebo s --headed a vyrieš ju ručne');
+  }
+  console.log('\n>>> Európska chce captchu – vyrieš ju v otvorenom prehliadači, test počká max. 5 minút.\n');
+  test.info().annotations.push({ type: 'varovanie', description: 'Európska: captcha vyriešená ručne' });
+  await expect.poll(() => jeCaptcha(page), {
+    message: 'Európska: captcha nebola vyriešená do 5 minút', timeout: CAKANIE_NA_CAPTCHU, intervals: [2_000],
+  }).toBe(false);
+}
+
 async function precitajVysledky(page) {
   const vysledky = page.locator('#obj_form_ponukane_produkty');
   const produkty = vysledky.locator('.product_item');
   const nenaslo = page.locator('.calc_ret_not_found');
 
-  await expect.poll(async () => {
-    const text = await page.locator('body').innerText();
-    if (/príliš veľa požiadaviek/i.test(text)) return 'captcha';
+  const stav = async () => {
+    if (await jeCaptcha(page)) return 'captcha';
     if (await nenaslo.first().isVisible().catch(() => false)) return 'nenaslo';
-    if (/Vyhľadávajú sa vhodné produkty/.test(text)) return 'caka';
+    if (/Vyhľadávajú sa vhodné produkty/.test(await page.locator('body').innerText())) return 'caka';
     return (await produkty.count()) > 0 ? 'ok' : 'caka';
-  }, { message: 'Európska: výsledky sa nezobrazili', timeout: 60_000 }).not.toBe('caka');
+  };
+  const pockaj = () => expect.poll(stav, { message: 'Európska: výsledky sa nezobrazili', timeout: 60_000 }).not.toBe('caka');
 
-  if (/príliš veľa požiadaviek/i.test(await page.locator('body').innerText())) {
-    throw new Error('Európska: stránka hlási „príliš veľa požiadaviek“ (captcha) – skúste test spustiť neskôr');
+  await pockaj();
+  if (await stav() === 'captcha') {
+    await vyriesCaptchu(page);
+    // Po captche výsledky niekedy nie sú → vyhľadať ešte raz
+    if (await stav() !== 'ok') await page.locator('#obj_form_bt_step_3').click().catch(() => {});
+    await pockaj();
+    if (await stav() === 'captcha') throw new Error('Európska: captcha sa objavila znova');
   }
   if (await nenaslo.first().isVisible().catch(() => false)) {
     throw new Error(`Európska nenašla žiadny produkt: ${(await nenaslo.first().innerText()).replace(/\s+/g, ' ')}`);
@@ -253,6 +281,7 @@ async function vypocet(page, scenar, druh) {
       .toBeAttached({ timeout: 30_000 });
     await page.waitForFunction(() => typeof window.jQuery === 'function', null, { timeout: 15_000 });
     await potvrdCookies(page);
+    if (await jeCaptcha(page)) await vyriesCaptchu(page);
   });
 
   if (rocne) {
