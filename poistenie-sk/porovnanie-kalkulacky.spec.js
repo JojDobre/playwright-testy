@@ -70,11 +70,9 @@ test.describe('Porovnanie cien – poistenie.sk vs kalkulačky poisťovní', () 
         testInfo.annotations.push({ type: 'varovanie', description: k.popisChyb(api) });
       }
       if (!Object.keys(cenyPoistenie).length) {
-        // Kalkulačku aj tak spustíme – uvidíme, čo poisťovňa ponúka
-        testInfo.annotations.push({
-          type: 'varovanie',
-          description: `poistenie.sk neukázalo žiadnu ponuku ${kal.nazov}.\n${k.popisChyb(api)}`,
-        });
+        // Chyba sa zapíše, ale kalkulačku aj tak spustíme – uvidíme, čo poisťovňa ponúka
+        expect.soft(Object.keys(cenyPoistenie).length,
+          `poistenie.sk neukázalo žiadnu ponuku ${kal.nazov}.\n${k.popisChyb(api)}`).toBeGreaterThan(0);
       }
 
       // ---------- 2. kalkulačka poisťovne ----------

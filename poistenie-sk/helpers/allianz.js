@@ -4,6 +4,7 @@
 //
 // Ako sa scenár z poistenie.sk prevedie na Allianz:
 //   termín      → Začiatok / Koniec poistenia (d.m.yyyy)
+//   celoročné   → prepínač „Celoročné poistenie“ (koniec Allianz doplní sám)
 //   zóna        → Európa a Turecko / Celý svet okrem USA, Kanady a SR /
 //                 Celý svet okrem SR (Slovensko → Slovensko (SR))
 //   krajina     → Allianz krajinu nepozná, vyberá sa zóna, do ktorej patrí
@@ -48,8 +49,7 @@ function zona(scenar) {
 }
 
 // Čo Allianz online nevie vypočítať → test sa preskočí s týmto dôvodom
-function nepodporovane(scenar) {
-  if (scenar.typCesty === 2) return 'Allianz: celoročné poistenie zatiaľ neporovnávame';
+function nepodporovane() {
   return null;
 }
 
@@ -91,12 +91,21 @@ async function vyplnAllianz(page, scenar) {
   await page.addLocatorHandler(page.getByText('Nechajte nám kontakt'),
     () => page.locator('.qbe-help-modal_close-button').click(), { noWaitAfter: true });
 
-  await test.step(`Termín: ${termin.odchod} – ${termin.prichod}`, async () => {
+  const rocne = scenar.typCesty === 2;
+  await test.step(rocne ? `Celoročné poistenie od ${termin.odchod}` : `Termín: ${termin.odchod} – ${termin.prichod}`, async () => {
     await page.goto(URL, { waitUntil: 'domcontentloaded' });
     await page.locator('#onetrust-accept-btn-handler').click({ timeout: 10_000 }).catch(() => {});
-    await page.locator('#beginDate').fill(termin.odchod);
-    await page.locator('#endDate').fill(termin.prichod);
-    await page.locator('#endDate').press('Tab');
+    if (rocne) {
+      const prepinac = page.locator('nx-switcher', { hasText: 'Celoročné poistenie' });
+      await prepinac.locator('label').click();
+      await expect(prepinac.locator('input[type="checkbox"]')).toBeChecked();
+      await page.locator('#beginDate').fill(termin.odchod);
+      await page.locator('#beginDate').press('Tab');
+    } else {
+      await page.locator('#beginDate').fill(termin.odchod);
+      await page.locator('#endDate').fill(termin.prichod);
+      await page.locator('#endDate').press('Tab');
+    }
     await pokracovat(page);
   });
 

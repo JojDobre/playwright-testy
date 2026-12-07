@@ -2,43 +2,62 @@
 // Kalkulačka Európskej cestovnej poisťovne – https://www.europska.sk/online-poistenie
 // =============================================================
 //
-// Podľa pôvodného testu europska.spec.js sa kalkulačka vyplní DVAKRÁT:
-//   základ    – len Liečebné náklady
-//               → Cestovné poistenie Plus, Liečebné náklady Plus
-//   komplex   – Liečebné náklady + Storno + Batožina + Zodpovednosť,
-//               cena zájazdu 500 €
-//               → Komplexné cestovné poistenie Plus / Štandard
+// Kalkulačka sa vyplní DVAKRÁT:
+//   základ   – len Liečebné náklady
+//   komplex  – Liečebné náklady + Storno + Batožina + Zodpovednosť
+//              (pri jednorazovej ceste aj cena zájazdu 500 €)
 //
-// Ako sa scenár z poistenie.sk prevedie na Európsku:
-//   krajina   → rovnaká krajina (Európska ju píše VEĽKÝMI písmenami)
-//   zóna      → možnosť zóny v tom istom zozname (hľadá sa podľa textu)
-//   osoby     → počty dospelí / deti / seniori (vekové hranice nižšie – OVERIŤ)
-//   šport     → krytie „extrémne športy“ (#obj_form_extrem_k)
+// Jednorazová cesta (typCesty 1):
+//   krajina  → rovnaká krajina v zozname destinácií (Európska ju píše VEĽKÝMI písmenami)
+//   zóna     → zástupná krajina (Európska zóny v zozname nemá):
+//              Európa → NEMECKO, Celý svet → USA, Svet bez USA a Kanady → THAJSKO
 //
-// POZOR: tento súbor je napísaný bez možnosti stránku vyskúšať (web
-// Európskej blokuje prístup z prostredia, kde vznikal). Selektory sú
-// z europska.spec.js. Ak sa niečo nenájde, chyba vypíše, čo na stránke je.
+// Celoročné poistenie (typCesty 2):
+//   políčko „Chcem ročné poistenie“, platí vždy pre CELÝ SVET,
+//   začiatok = zajtra, jedna cesta max. 45 dní (DLZKA_CESTY_ROCNE).
+//
+// Účel cesty:  turistika → „oddych“, pracovná → „služobná“ (nemanuálna / manuálna)
+//
+// Ceny sa čítajú z atribútu data-price výsledkov (napr. "154.01").
+// Názvy produktov sa porovnávajú normalizované (bez diakritiky, veľkými písmenami).
 
 const { test, expect } = require('@playwright/test');
 const { cenaVCentoch, normalizuj } = require('./kalkulacka');
 
 const URL = 'https://www.europska.sk/online-poistenie';
 const CENA_ZAJAZDU = '500';
+const DLZKA_CESTY_ROCNE = 45; // 45 alebo 90 – OVERIŤ, čomu zodpovedá poistenie.sk
+const MAX_OSOB = 10;          // v zoznamoch počtu osôb je 0–10
 
-// Vekové hranice – OVERIŤ na stránke Európskej
-const DIETA_DO = 17;   // dieťa: 0–17 rokov
-const SENIOR_OD = 70;  // senior: 70+ rokov
+// Vekové pásma Európskej: dospelí 18–69, deti 0–17, seniori 70+
+const DIETA_DO = 17;
+const SENIOR_OD = 70;
 
-// Názov produktu na webe Európskej → názov na poistenie.sk (normalizovaný)
-const PRODUKTY = {
-  zaklad: {
-    'Cestovné poistenie Plus': 'CESTOVNE POISTENIE PLUS',
-    'Liečebné náklady Plus': 'POISTENIE LIECEBNYCH NAKLADOV PLUS',
-  },
-  komplex: {
-    'Komplexné cestovné poistenie Plus': 'KOMPLEXNE CESTOVNE POISTENIE PLUS',
-    'Komplexné cestovné poistenie Štandard': 'KOMPLEXNE CESTOVNE POISTENIE',
-  },
+// Zóny poistenie.sk → zástupná krajina v zozname Európskej
+const ZONY = {
+  252: 'NEMECKO',
+  253: 'SPOJENÉ ŠTÁTY AMERICKÉ',
+  254: 'THAJSKO',
+};
+
+// Názvy krajín, ktoré sa na poistenie.sk a v Európskej líšia
+const ALIASY = {
+  'USA': 'SPOJENÉ ŠTÁTY AMERICKÉ',
+  'Ruská federácia (Rusko) - Európska časť': 'RUSKO',
+  'Južná Kórea': 'KÓREA',
+  'Veľká Británia': 'VEĽKÁ BRITÁNIA',
+};
+
+// Názov produktu na webe Európskej → názov na poistenie.sk (oba normalizované).
+// null = poistenie.sk tento produkt nepredáva → neporovnáva sa.
+// Názvy, ktoré tu nie sú, sa porovnávajú tak, ako sú.
+const NAZVY = {
+  'LIECEBNE NAKLADY PLUS': 'POISTENIE LIECEBNYCH NAKLADOV PLUS',
+  'KOMPLEXNE CESTOVNE POISTENIE STANDARD': 'KOMPLEXNE CESTOVNE POISTENIE',
+  'ROCNE CESTOVNE POISTENIE': 'CESTOVNE POISTENIE - ROCNE',
+  'ROCNE LIECEBNE NAKLADY': 'POISTENIE LIECEBNYCH NAKLADOV - ROCNE',
+  'ROCNE KOMPLEXNE CESTOVNE POISTENIE PLUS': null,
+  'ROCNE KOMPLEXNE CESTOVNE POISTENIE - VIP': null,
 };
 
 const KRYTIA = {
@@ -46,23 +65,25 @@ const KRYTIA = {
   komplex: ['#obj_form_pokryt_ln', '#obj_form_pokryt_storno', '#obj_form_pokryt_batozina', '#obj_form_pokryt_zodpovednost'],
 };
 const VSETKY_KRYTIA = KRYTIA.komplex;
-const SPORT = '#obj_form_extrem_k';
 
-// Zóny poistenie.sk → ako hľadať možnosť v zozname destinácií
-const ZONY = {
-  252: { popis: 'Európa', text: /EUR[OÓ]PA/i },
-  253: { popis: 'Celý svet', text: t => /SVET/i.test(t) && !/(OKREM|BEZ)/i.test(t) },
-  254: { popis: 'Svet bez USA a Kanady', text: t => /SVET/i.test(t) && /(OKREM|BEZ)/i.test(t) },
-};
-
-// Čo zatiaľ neporovnávame → test sa preskočí s týmto dôvodom
+// Čo Európska online nevie → test sa preskočí s týmto dôvodom
 function nepodporovane(scenar) {
-  if (scenar.typCesty === 2) return 'Európska: celoročné poistenie zatiaľ neporovnávame';
+  const osoby = pocty(scenar.veky);
+  if (Object.values(osoby).some(n => n > MAX_OSOB)) return `Európska: viac ako ${MAX_OSOB} osôb v jednej skupine`;
   return null;
 }
 
+function pocty(veky) {
+  return {
+    dospelych: veky.filter(v => v > DIETA_DO && v < SENIOR_OD).length,
+    deti: veky.filter(v => v <= DIETA_DO).length,
+    seniorov: veky.filter(v => v >= SENIOR_OD).length,
+  };
+}
+
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 function terminIso(dni) {
-  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const od = new Date();
   od.setHours(12, 0, 0, 0);
   od.setDate(od.getDate() + 1);
@@ -71,46 +92,83 @@ function terminIso(dni) {
   return { od: iso(od), do: iso(doo) };
 }
 
-// Ktorú možnosť zo zoznamu destinácií vybrať
-async function najdiDestinaciu(page, scenar) {
-  const moznosti = (await page.locator('#ecp_obj_destination_selector option').allInnerTexts())
-    .map(t => t.trim()).filter(Boolean);
+const ciel = scenar => scenar.destinacia.zona
+  ? ZONY[scenar.destinacia.zona]
+  : (ALIASY[scenar.destinacia.nazov] ?? scenar.destinacia.nazov);
 
-  let vyber;
-  if (scenar.destinacia.zona) {
-    const { text } = ZONY[scenar.destinacia.zona];
-    vyber = moznosti.find(t => (typeof text === 'function' ? text(t) : text.test(t)));
-  } else {
-    const hladam = normalizuj(scenar.destinacia.nazov);
-    vyber = moznosti.find(t => normalizuj(t) === hladam)
-      ?? moznosti.find(t => normalizuj(t).startsWith(hladam));
-  }
+// -------------------------------------------------------------
+// Destinácia (len jednorazová cesta)
+// -------------------------------------------------------------
+// Zoznam je select2 nad <select id="ecp_obj_destination_selector">,
+// ktorý má onchange="checkCoverage()". Hodnotu nastavíme cez jQuery
+// (rovnako ako to robí select2) – je to spoľahlivejšie ako klikanie.
 
+async function vyberDestinaciu(page, scenar) {
+  const hladam = normalizuj(ciel(scenar));
+  const moznosti = await page.locator('#ecp_obj_destination_selector option').evaluateAll(
+    opts => opts.map(o => ({ value: o.value, text: o.textContent.trim() })).filter(o => o.value));
+
+  const vyber = moznosti.find(o => normalizuj(o.text) === hladam)
+    ?? moznosti.find(o => normalizuj(o.text).startsWith(hladam))
+    ?? moznosti.find(o => hladam.startsWith(normalizuj(o.text)));
   if (!vyber) {
-    const ciel = scenar.destinacia.nazov ?? ZONY[scenar.destinacia.zona].popis;
-    throw new Error(`Európska: v zozname destinácií som nenašiel „${ciel}“.\n` +
-      `Možnosti na stránke (${moznosti.length}): ${moznosti.join(', ')}`);
+    throw new Error(`Európska: v zozname destinácií som nenašiel „${ciel(scenar)}“. ` +
+      `Zoznam ponúka (${moznosti.length}): ${moznosti.map(o => o.text).join(', ')}`);
   }
-  return vyber;
+
+  const kategoria = await page.evaluate(id => {
+    // eslint-disable-next-line no-undef
+    $('#ecp_obj_destination_selector').val(id).trigger('change');
+    // eslint-disable-next-line no-undef
+    return typeof coverageData !== 'undefined' && coverageData[id] ? Number(coverageData[id].kategoria) : null;
+  }, vyber.value);
+
+  // kategória 2 = krajina, kam Európska nepoistí (sankcie a pod.)
+  if (kategoria === 2) {
+    throw new Error(`Európska nepoistí cestu do krajiny ${vyber.text} (kategória 2 – poistenie nie je možné uzavrieť)`);
+  }
+
+  // kategória 3/4 = upozornenie, ktoré treba potvrdiť
+  const upozornenie = page.locator('#dialog_warning_coverage');
+  if (await upozornenie.isVisible().catch(() => false)) {
+    await upozornenie.locator('.dialog_bt_zrusit').click();
+  }
+  return vyber.text;
 }
 
-// Text výsledkov → { názov na poistenie.sk: cena v centoch }
-function rozoberVysledky(text, produkty) {
-  const najdene = Object.keys(produkty)
-    .map(nazov => ({ nazov, pozicia: text.indexOf(nazov) }))
-    .filter(p => p.pozicia >= 0)
-    .sort((a, b) => a.pozicia - b.pozicia);
-  const ceny = [...text.matchAll(/\d+[,.]\d{2}\s*€/g)].map(m => cenaVCentoch(m[0]));
+// -------------------------------------------------------------
+// Výsledky
+// -------------------------------------------------------------
 
-  // Rovnako ako v pôvodnom teste: produkty a ceny idú v rovnakom poradí
-  if (najdene.length !== ceny.length) {
-    throw new Error(`Európska: našiel som ${najdene.length} produktov (${najdene.map(p => p.nazov).join(', ')}) ` +
-      `a ${ceny.length} cien – neviem ich spárovať.\nText výsledkov:\n${text}`);
+async function precitajVysledky(page) {
+  const vysledky = page.locator('#obj_form_ponukane_produkty');
+  const produkty = vysledky.locator('.product_item');
+  const nenaslo = page.locator('.calc_ret_not_found');
+
+  await expect.poll(async () => {
+    const text = await page.locator('body').innerText();
+    if (/príliš veľa požiadaviek/i.test(text)) return 'captcha';
+    if (await nenaslo.first().isVisible().catch(() => false)) return 'nenaslo';
+    if (/Vyhľadávajú sa vhodné produkty/.test(text)) return 'caka';
+    return (await produkty.count()) > 0 ? 'ok' : 'caka';
+  }, { message: 'Európska: výsledky sa nezobrazili', timeout: 60_000 }).not.toBe('caka');
+
+  if (/príliš veľa požiadaviek/i.test(await page.locator('body').innerText())) {
+    throw new Error('Európska: stránka hlási „príliš veľa požiadaviek“ (captcha) – skúste test spustiť neskôr');
+  }
+  if (await nenaslo.first().isVisible().catch(() => false)) {
+    throw new Error(`Európska nenašla žiadny produkt: ${(await nenaslo.first().innerText()).replace(/\s+/g, ' ')}`);
   }
 
-  const vysledok = {};
-  najdene.forEach((p, i) => { vysledok[produkty[p.nazov]] = ceny[i]; });
-  return vysledok;
+  const ceny = {};
+  for (const produkt of await produkty.all()) {
+    const nazov = (await produkt.locator('.header_product').first().innerText()).trim();
+    const cena = await produkt.locator('[id$="_price"][data-price]').first().getAttribute('data-price');
+    const kluc = normalizuj(nazov);
+    const naPoistenie = kluc in NAZVY ? NAZVY[kluc] : kluc;
+    if (naPoistenie) ceny[naPoistenie] = cenaVCentoch(cena);
+  }
+  return ceny; // { 'KOMPLEXNE CESTOVNE POISTENIE PLUS': 2345, ... }
 }
 
 // -------------------------------------------------------------
@@ -118,57 +176,72 @@ function rozoberVysledky(text, produkty) {
 // -------------------------------------------------------------
 
 async function vypocet(page, scenar, druh) {
-  const termin = terminIso(scenar.dni);
-  const veky = scenar.veky;
-  const osoby = {
-    dospelych: veky.filter(v => v > DIETA_DO && v < SENIOR_OD).length,
-    deti: veky.filter(v => v <= DIETA_DO).length,
-    seniorov: veky.filter(v => v >= SENIOR_OD).length,
-  };
+  const rocne = scenar.typCesty === 2;
+  const osoby = pocty(scenar.veky);
+  const pracovna = scenar.ucel === 2 || scenar.ucel === 4;
 
   await test.step('Otvorenie kalkulačky Európskej', async () => {
     await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await expect(page.locator('#ecp_obj_destination_selector'),
       'Európska: kalkulačka sa nenačítala (stránka je zablokovaná alebo sa zmenila)')
       .toBeAttached({ timeout: 30_000 });
+    await page.waitForFunction(() => typeof window.jQuery === 'function', null, { timeout: 15_000 });
   });
 
-  const destinacia = await najdiDestinaciu(page, scenar);
-  await test.step(`Destinácia: ${destinacia}`, async () => {
-    await page.locator('#select2-ecp_obj_destination_selector-container').click();
-    await page.locator('#select2-ecp_obj_destination_selector-results')
-      .getByRole('option', { name: destinacia, exact: true }).first().click();
-    await expect(page.locator('#select2-ecp_obj_destination_selector-container')).toContainText(destinacia);
+  if (rocne) {
+    await test.step('Celoročné poistenie (celý svet)', async () => {
+      await page.locator('#obj_form_chcem_rocne_poistenie').check();
+    });
+  } else {
+    await test.step(`Destinácia: ${scenar.destinacia.nazov ?? `zóna ${scenar.destinacia.zona}`} → ${ciel(scenar)}`,
+      () => vyberDestinaciu(page, scenar));
+  }
+
+  await test.step(pracovna ? `Služobná cesta (${scenar.ucel === 4 ? 'manuálna' : 'nemanuálna'})` : 'Cesta za oddychom', async () => {
+    await page.locator(pracovna ? '#obj_form_produkt_sluzobna' : '#obj_form_produkt_oddych').check();
+    if (pracovna) {
+      const charakter = page.locator(rocne ? '#obj_form_charakter_rocna' : '#obj_form_charakter_jednorazova');
+      const hodnota = scenar.ucel === 4 ? 'manualny' : 'nemanualny';
+      if (await charakter.evaluate(el => el.tagName === 'SELECT')) await charakter.selectOption(hodnota);
+      else await page.evaluate(([id, v]) => { window.jQuery(id).val(v).trigger('change'); }, [`#${await charakter.getAttribute('id')}`, hodnota]);
+    }
   });
 
-  await test.step(`Cesta za oddychom, jednorazová, ${termin.od} – ${termin.do}`, async () => {
-    await page.locator('#obj_form_produkt_oddych').check();
-    await page.locator('#obj_form_produkt_trvanie_jednorazova').check();
-    await page.locator('#obj_form_trvanie_jednorazova_od').fill(termin.od);
-    await page.locator('#obj_form_trvanie_jednorazova_do').fill(termin.do);
-  });
+  if (rocne) {
+    const od = terminIso(1).od;
+    await test.step(`Ročné od ${od}, cesty max. ${DLZKA_CESTY_ROCNE} dní`, async () => {
+      await page.locator('#obj_form_produkt_trvanie_rocna').check();
+      await page.locator('#obj_form_trvanie_rocna_od').fill(od);
+      // Pri manuálnej práci stránka sama vyberie 45 dní a 90 zakáže
+      const dlzka = page.locator(`#obj_form_trvanie_cesty_${DLZKA_CESTY_ROCNE}`);
+      if (await dlzka.isEnabled()) await dlzka.check();
+    });
+  } else {
+    const termin = terminIso(scenar.dni);
+    await test.step(`Jednorazová cesta ${termin.od} – ${termin.do}`, async () => {
+      await page.locator('#obj_form_produkt_trvanie_jednorazova').check();
+      await page.locator('#obj_form_trvanie_jednorazova_od').fill(termin.od);
+      await page.locator('#obj_form_trvanie_jednorazova_do').fill(termin.do);
+    });
+  }
 
-  await test.step(`Krytie: ${druh === 'zaklad' ? 'len liečebné náklady' : 'LN + storno + batožina + zodpovednosť'}` +
-    (scenar.sport ? ' + extrémne športy' : ''), async () => {
-    const zapnute = [...KRYTIA[druh], ...(scenar.sport ? [SPORT] : [])];
-    for (const selektor of [...VSETKY_KRYTIA, SPORT]) {
-      const box = page.locator(selektor);
-      if (!(await box.count())) {
-        if (zapnute.includes(selektor)) throw new Error(`Európska: chýba políčko ${selektor}`);
-        continue;
-      }
-      await box.setChecked(zapnute.includes(selektor));
+  await test.step(`Krytie: ${druh === 'zaklad' ? 'len liečebné náklady' : 'LN + storno + batožina + zodpovednosť'}`, async () => {
+    for (const selektor of VSETKY_KRYTIA) {
+      await page.locator(selektor).setChecked(KRYTIA[druh].includes(selektor));
     }
   });
 
   await test.step(`Osoby: dospelí ${osoby.dospelych}, deti ${osoby.deti}, seniori ${osoby.seniorov}`, async () => {
     await page.locator('#obj_form_bt_step_2').click();
-    await expect(page.locator('#obj_form_step_2')).toBeVisible();
+    const bezPotrieb = page.locator('#dialog_bez_potrieb');
+    if (await bezPotrieb.isVisible().catch(() => false)) await bezPotrieb.locator('.dialog_bt_pokracovat').click();
+
+    await expect(page.locator('#obj_form_pocet_dospelych')).toBeVisible();
     await page.locator('#obj_form_pocet_dospelych').selectOption(String(osoby.dospelych));
     await page.locator('#obj_form_pocet_deti').selectOption(String(osoby.deti));
     await page.locator('#obj_form_pocet_seniorov').selectOption(String(osoby.seniorov));
 
-    if (druh === 'komplex') {
+    if (druh === 'komplex' && !rocne) {
       const cena = page.locator('#obj_form_cena_zajazdu');
       await expect(cena).toBeVisible();
       await cena.fill(CENA_ZAJAZDU);
@@ -178,11 +251,7 @@ async function vypocet(page, scenar, druh) {
 
   return test.step('Vyhľadanie produktov a čítanie cien', async () => {
     await page.locator('#obj_form_bt_step_3').click();
-    const vysledky = page.locator('#obj_form_ponukane_produkty');
-    await expect(vysledky).toBeVisible();
-    await expect(vysledky).not.toHaveText(/^\s*$/, { timeout: 60_000 });
-    await expect(vysledky).not.toContainText('Vyhľadávajú sa vhodné produkty', { timeout: 60_000 });
-    return rozoberVysledky(await vysledky.innerText(), PRODUKTY[druh]);
+    return precitajVysledky(page);
   });
 }
 
@@ -192,7 +261,7 @@ async function vypocet(page, scenar, druh) {
 
 async function vypocitajEuropska(page, scenar) {
   const zaklad = await test.step('Európska – základ (liečebné náklady)', () => vypocet(page, scenar, 'zaklad'));
-  const komplex = await test.step(`Európska – komplex (cena zájazdu ${CENA_ZAJAZDU} €)`, () => vypocet(page, scenar, 'komplex'));
+  const komplex = await test.step('Európska – komplex (LN + storno + batožina + zodpovednosť)', () => vypocet(page, scenar, 'komplex'));
   return { ...zaklad, ...komplex };
 }
 
