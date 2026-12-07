@@ -173,4 +173,4 @@ async function vypocitajAllianz(page, scenar) {
   return test.step('Allianz – čítanie cien balíčkov', () => precitajCenyAllianz(page));
 }
 
-module.exports = { vypocitajAllianz, vyplnAllianz, precitajCenyAllianz, nepodporovane, KONTAKT };
+module.exports = { vypocitajAllianz, vyplnAllianz, precitajCenyAllianz, nepodporovane, KONTAKT, EUROPA };

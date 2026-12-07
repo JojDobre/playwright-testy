@@ -12,6 +12,7 @@
 //   scenar.json        – scenár (pridá ho test hneď na začiatku)
 //   ponuky.json        – ponuky z poistenie.sk (kalkulacka-scenare.spec.js)
 //   porovnanie-*.json  – porovnanie s kalkulačkou (porovnanie-kalkulacky.spec.js)
+//                        alebo so všetkými poisťovňami + netfinancie (porovnanie-vsetky.spec.js)
 // =============================================================
 
 const fs = require('fs');
@@ -89,7 +90,14 @@ class TabulkaReporter {
       cena: [...new Set(anotacie.filter(a => a.type === 'cena').map(a => a.description))].join('; '),
       ponuky: prilohy['ponuky.json']?.ponuky ?? null,
       termin: prilohy['ponuky.json']?.termin ?? porovnanie?.[1]?.termin ?? null,
-      porovnanie: porovnanie ? { kalkulacka: porovnanie[0].replace(/^porovnanie-|\.json$/g, ''), tabulka: porovnanie[1].tabulka } : null,
+      porovnanie: porovnanie ? {
+        kalkulacka: porovnanie[0].replace(/^porovnanie-|\.json$/g, ''),
+        tabulka: porovnanie[1].tabulka,
+        // len porovnanie-vsetky.spec.js
+        kalkulacky: porovnanie[1].kalkulacky ?? null,
+        netfinancie: porovnanie[1].netfinancie ?? null,
+        netfinancieChyba: porovnanie[1].netfinancieChyba ?? null,
+      } : null,
       pokus: result.retry,
     });
   }
@@ -193,7 +201,7 @@ function html(data) {
 const DATA = ${json};
 const STLPCE = [
   ['id', 'ID', r => r.scenar?.id ?? ''],
-  ['test', 'Test', r => r.porovnanie ? 'vs ' + r.porovnanie.kalkulacka
+  ['test', 'Test', r => r.porovnanie ? (r.porovnanie.kalkulacky ? 'všetky poisťovne' : 'vs ' + r.porovnanie.kalkulacka)
     : (r.nazov.match(/ – (vs \\S+)$/)?.[1] ?? r.subor.replace('.spec.js', ''))],
   ['popis', 'Popis', r => r.scenar?.popis ?? r.nazov],
   ['poistovna', 'Cieľová poisťovňa', r => [r.scenar?.poistovna, r.scenar?.produkt].filter(Boolean).join(' – ')],
@@ -208,12 +216,21 @@ const STLPCE = [
   ['ucel', 'Účel', r => r.ucel],
   ['vysledok', 'Výsledok', r => r.vysledokText],
   ['dovod', 'Dôvod', r => r.dovod],
-  ['cena', 'Cena / zhoda', r => r.porovnanie
-    ? 'zhoda ' + r.porovnanie.tabulka.filter(t => t.zhoda === 'áno').length + '/' + r.porovnanie.tabulka.filter(t => !/^len /.test(t.zhoda)).length
+  ['cena', 'Cena / zhoda', r => r.porovnanie?.kalkulacky ? zhodaVsetky(r.porovnanie)
+    : r.porovnanie ? 'zhoda ' + r.porovnanie.tabulka.filter(t => t.zhoda === 'áno').length + '/' + r.porovnanie.tabulka.filter(t => !/^len /.test(t.zhoda)).length
     : r.cena],
   ['varovanie', 'Varovania', r => r.varovania.length ? r.varovania.length + '× ' + r.varovania[0].split('\\n')[0] : ''],
   ['trvanie', 'Trvanie', r => (r.trvanie / 1000).toFixed(0) + ' s'],
 ];
+
+// Súhrn pre porovnanie so všetkými poisťovňami: „web 5/6 · netfinancie 2/3“
+function zhodaVsetky(p) {
+  const pocet = (stlpec) => {
+    const s = p.tabulka.filter(t => t[stlpec] === 'áno' || t[stlpec] === 'NIE');
+    return s.filter(t => t[stlpec] === 'áno').length + '/' + s.length;
+  };
+  return 'web ' + pocet('zhoda') + ' · netfinancie ' + (p.netfinancie ? pocet('zhoda netfinancie') : 'chyba');
+}
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const cena = c => c == null ? '—' : (c / 100).toFixed(2).replace('.', ',') + ' €';
@@ -236,7 +253,22 @@ function detail(r) {
   if (r.chyby.length) h += '<h3>Chyby (' + r.chyby.length + ')</h3>' + r.chyby.map(c => '<pre>' + esc(c) + '</pre>').join('');
   if (r.varovania.length) h += '<h3>Varovania</h3>' + r.varovania.map(c => '<pre>' + esc(c) + '</pre>').join('');
   if (r.poznamky.length) h += '<h3>Poznámky</h3>' + r.poznamky.map(c => '<pre>' + esc(c) + '</pre>').join('');
-  if (r.porovnanie) {
+  if (r.porovnanie?.kalkulacky) {
+    const p = r.porovnanie;
+    const kluce = Object.keys(p.tabulka[0] ?? {});
+    const farba = v => v === 'áno' ? ' class="ano"' : v === 'NIE' ? ' class="nie"' : '';
+    h += '<h3>Porovnanie: poistenie.sk vs web poisťovne a netfinancie.sk</h3><table><tr>' +
+      kluce.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr>' +
+      p.tabulka.map(t => '<tr>' + kluce.map(k => '<td' + (/^zhoda/.test(k) ? farba(t[k]) : '') + '>' + esc(t[k]) + '</td>').join('') + '</tr>').join('') + '</table>';
+    h += '<h3>Kalkulačky poisťovní</h3><table><tr><th>Poisťovňa</th><th>Stav</th><th>Poznámka</th></tr>' +
+      p.kalkulacky.map(x => '<tr' + (x.stav === 'chyba' ? ' class="nie"' : x.stav === 'ok' ? ' class="ano"' : '') + '><td>' + esc(x.poistovna) +
+        '</td><td>' + esc(x.stav) + '</td><td>' + esc(x.sprava) + '</td></tr>').join('') + '</table>';
+    if (p.netfinancieChyba) h += '<h3>netfinancie.sk</h3><pre>' + esc(p.netfinancieChyba) + '</pre>';
+    if (p.netfinancie?.length) {
+      h += '<h3>Všetky ponuky na netfinancie.sk (' + p.netfinancie.length + ')</h3><table><tr><th>Poisťovňa</th><th>Produkt</th><th>Cena</th></tr>' +
+        p.netfinancie.map(n => '<tr><td>' + esc(n.poistovna) + '</td><td>' + esc(n.produkt) + '</td><td>' + cena(n.cena) + '</td></tr>').join('') + '</table>';
+    }
+  } else if (r.porovnanie) {
     const kluce = Object.keys(r.porovnanie.tabulka[0] ?? {});
     h += '<h3>Porovnanie s kalkulačkou ' + esc(r.porovnanie.kalkulacka) + ' (bežná cena)</h3><table><tr>' +
       kluce.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr>' +

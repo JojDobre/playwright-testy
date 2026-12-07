@@ -13,6 +13,8 @@
     "test:porovnanie": "playwright test --project=poistenie porovnanie-kalkulacky",
     "test:porovnanie:ui": "playwright test --project=poistenie porovnanie-kalkulacky --ui",
     "test:europska": "playwright test --project=poistenie porovnanie-kalkulacky -g \"vs Európska\" --workers=1 --headed",
+    "test:vsetky": "playwright test --project=poistenie porovnanie-vsetky --workers=2",
+    "test:vsetky:ui": "playwright test --project=poistenie porovnanie-vsetky --ui",
     "test:cvicne": "playwright test --project=cvicne"
   },
   "keywords": [],

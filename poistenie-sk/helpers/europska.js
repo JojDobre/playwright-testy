@@ -218,12 +218,16 @@ async function potvrdUpozornenie(page) {
 //     (max. CAKANIE_NA_CAPTCHU), a pokračuje,
 //   – bez viditeľného prehliadača sa test preskočí s dôvodom „captcha“.
 const CAKANIE_NA_CAPTCHU = 5 * 60_000;
+const nastavenia = { captchaJeChyba: false }; // porovnanie-vsetky.spec.js nastaví true
 const jeCaptcha = async page => /príliš veľa požiadaviek/i.test(await page.locator('body').innerText().catch(() => ''));
 
 async function vyriesCaptchu(page) {
   const viditelny = test.info().project.use.headless === false;
   if (!viditelny) {
-    test.skip(true, 'Európska chce captchu (príliš veľa požiadaviek) – spusti neskôr alebo s --headed a vyrieš ju ručne');
+    const dovod = 'Európska chce captchu (príliš veľa požiadaviek) – spusti neskôr alebo s --headed a vyrieš ju ručne';
+    // Porovnanie so všetkými poisťovňami nechce preskočiť celý test, len zapísať chybu Európskej
+    if (nastavenia.captchaJeChyba) throw new Error(dovod);
+    test.skip(true, dovod);
   }
   console.log('\n>>> Európska chce captchu – vyrieš ju v otvorenom prehliadači, test počká max. 5 minút.\n');
   test.info().annotations.push({ type: 'varovanie', description: 'Európska: captcha vyriešená ručne' });
@@ -385,4 +389,4 @@ async function vypocitajEuropska(page, scenar) {
 // ak chýbajú na poistenie.sk, je to len varovanie, nie chyba
 const volitelny = produkt => DLZKY_CESTY_ROCNE.slice(1).some(d => produkt.endsWith(PRIPONA_VARIANTU(d)));
 
-module.exports = { vypocitajEuropska, nepodporovane, volitelny };
+module.exports = { vypocitajEuropska, nepodporovane, volitelny, nastavenia };
