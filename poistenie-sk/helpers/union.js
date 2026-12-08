@@ -34,14 +34,15 @@ const URL = 'https://www.union.sk/cestovne-poistenie-online/';
 const PRODUKT = 'UniTravel krátkodobé cestovné poistenie';
 const MAX_OSOB = 11;
 
-const ZONY = { 252: 'Nemecko', 253: 'Spojené štáty', 254: 'Thajsko' };
+const ZONY = { 252: 'Nemecko', 253: 'Spojené štáty americké', 254: 'Thajsko' };
 // názov na poistenie.sk → názov na webe Union
 const ALIASY = {
-  'USA': 'Spojené štáty',
-  'Južná Kórea': 'Kórea',
+  'Česká republika': 'Česko',
+  'Veľká Británia': 'Spojené kráľovstvo',
+  'USA': 'Spojené štáty americké',
   'Srílanka': 'Srí Lanka',
-  'Ruská federácia (Rusko) - Európska časť': 'Rusko',
-  'Ruská federácia (Rusko) - Neeurópska časť': 'Rusko',
+  'Ruská federácia (Rusko) - Európska časť': 'Rusko - európska časť',
+  'Ruská federácia (Rusko) - Neeurópska časť': 'Rusko - ázijská časť',
 };
 
 // Krytie liečebných nákladov: kód z webu Union → text možnosti na poistenie.sk
@@ -123,9 +124,12 @@ async function vyplnUnion(page, scenar) {
   await test.step(`Krajina: ${krajina(scenar)}`, async () => {
     const pole = page.getByPlaceholder('Vyberte krajinu');
     await pole.click();
-    await pole.fill(krajina(scenar));
+    // vyhľadávanie Union nezvládne medzeru – píše sa len prvé slovo
+    await pole.fill(krajina(scenar).split(' ')[0]);
     const nazov = new RegExp(`^\\s*${krajina(scenar).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i');
-    await page.getByRole('option', { name: nazov }).locator('visible=true').first().click();
+    await page.getByRole('option', { name: nazov }).locator('visible=true').first()
+      .click({ timeout: 15_000 })
+      .catch(() => { throw new Error(`Union nemá v zozname krajinu „${krajina(scenar)}“ (doplň ALIASY v helpers/union.js)`); });
   });
 
   await test.step('Doprava: Auto', () => page.locator('button', { hasText: /^\s*Auto\s*$/ }).click());
