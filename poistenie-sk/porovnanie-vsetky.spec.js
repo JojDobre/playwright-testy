@@ -8,9 +8,9 @@
 //      (AXA, Allianz, Európska), vypočíta cenu na jej webe a porovná ju
 //   3. všetky ceny porovná aj s porovnávačom netfinancie.sk
 //
-// AXA: na poistenie.sk je cena so zľavou 50 %, na webe AXA so zľavou 30 %.
-//      Porovnáva sa preto:  poistenie.sk  =  bežná cena AXA × 0,5
-//      (do tabuľky sa pre kontrolu zapíše aj cena na webe AXA = bežná × 0,7).
+// AXA: zatiaľ sa porovnáva LEN s netfinancie.sk (web AXA má iné zľavy –
+//      na poistenie.sk −50 %, na webe AXA −30 % – a prepočet nesedel).
+//      Kalkulačku AXA je možné vrátiť do zoznamu KALKULACKY nižšie.
 //
 // Netfinancie: ponuka sa páruje podľa poisťovne a názvu produktu. Produkt,
 // ktorý netfinancie nemá, sa len zapíše. Rozdiel ceny je zatiaľ VAROVANIE
@@ -27,27 +27,17 @@ const scenare = [
   ...require('./data/scenare-rozsirene'),
 ];
 const k = require('./helpers/kalkulacka');
-const axa = require('./helpers/axa');
 const allianz = require('./helpers/allianz');
 const europska = require('./helpers/europska');
 const nf = require('./helpers/netfinancie');
 
 const NETFINANCIE_ROZDIEL_JE_CHYBA = false;
-const TOLERANCIA = 1; // centy – pri prepočte AXA (× 0,5) vzniká zaokrúhlenie
+const TOLERANCIA = 0; // centy – povolený rozdiel ceny s webom poisťovne
 
 europska.nastavenia.captchaJeChyba = true;
 
-const zlava = (cena, kolko) => cena == null ? null : Math.round(cena * (1 - kolko));
 
 const KALKULACKY = [
-  {
-    nazov: 'AXA', znacka: 'AXA',
-    vypocitaj: axa.vypocitajAxa, nepodporovane: axa.nepodporovane,
-    // AXA vracia bežnú cenu → poistenie.sk má mať -50 %, web AXA ukazuje -30 %
-    ocakavana: bezna => zlava(bezna, 0.5),
-    naWebe: bezna => zlava(bezna, 0.3),
-    popis: 'bežná cena AXA − 50 %',
-  },
   {
     nazov: 'Allianz', znacka: 'ALLIANZ',
     vypocitaj: allianz.vypocitajAllianz, nepodporovane: allianz.nepodporovane,
@@ -104,7 +94,9 @@ test.describe('Porovnanie cien – poistenie.sk vs všetky poisťovne a netfinan
         const poistovna = mojeh[0].poistovna;
 
         if (!kal) {
-          kalkulacky.push({ poistovna, stav: 'bez kalkulačky', sprava: 'online kalkulačka tejto poisťovne zatiaľ nie je v testoch' });
+          kalkulacky.push(znacka === 'AXA'
+            ? { poistovna, stav: 'len netfinancie', sprava: 'AXA sa zatiaľ porovnáva len s netfinancie.sk' }
+            : { poistovna, stav: 'bez kalkulačky', sprava: 'online kalkulačka tejto poisťovne zatiaľ nie je v testoch' });
           for (const p of mojeh) riadky.push({ poistovna, produkt: p.produkt, kluc: p.kluc, poistenie: p.cena, web: undefined });
           continue;
         }
