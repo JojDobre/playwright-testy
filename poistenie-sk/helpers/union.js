@@ -1,0 +1,241 @@
+// =============================================================
+// Kalkulačka Union – https://www.union.sk/cestovne-poistenie-online/
+// (UniTravel krátkodobé cestovné poistenie)
+// =============================================================
+//
+// Ako sa scenár z poistenie.sk prevedie na Union:
+//   krajina     → „Vyberte krajinu“ (názov podľa ALIASY)
+//   zóna        → zástupná krajina (ZONY): Európa = Nemecko,
+//                 Svet okrem SR = USA, Svet okrem USA/Kanady = Thajsko
+//   termín      → kalendár „Kedy cestujete?“ (zajtra … zajtra + dni − 1)
+//   účel        → Dovolenka / Práca (+ Manuálna / Nemanuálna práca pri osobe)
+//   osoby       → Dospelý 31–69 / Mladý dospelý 16–30 / Dieťa 0–15 / Senior 70+
+//   šport       → „Rizikový šport“ pri každej osobe (pomer cien sedí s poistenie.sk)
+//   doprava     → Auto (cenu neovplyvňuje)
+//
+// ČO SA POROVNÁVA
+// Na poistenie.sk je Union „stavebnica“: karta UniTravel krátkodobé má výber
+// krytia liečebných nákladov (100 000 € / 250 000 € / 350 000 € / 1 000 000 € /
+// skutočne vzniknuté náklady) a cena je cena LIEČEBNÝCH NÁKLADOV.
+// Web Union predáva balíky Klasik / Komfort / Premium, ktoré obsahujú
+// liečebné náklady 250 000 € / 1 000 000 € / neobmedzené + ďalšie riziká.
+// Cenu samotných liečebných nákladov v balíku vracia web Union vo svojej
+// odpovedi (calculate-packages) – tú porovnávame s kartou na poistenie.sk
+// prepnutou na rovnaké krytie. Celkové ceny balíkov sa len zapíšu.
+// 100 000 € a 350 000 € web Union nemá → zapíše sa „web nemá“.
+//
+// Celoročné poistenie: kalkulačka Union ukáže cenu až po zadaní e-mailu
+// a telefónu (ozve sa operátor) → zatiaľ sa preskakuje.
+
+const { test, expect } = require('@playwright/test');
+const { cenaVCentoch, terminCesty, normalizuj } = require('./kalkulacka');
+
+const URL = 'https://www.union.sk/cestovne-poistenie-online/';
+const PRODUKT = 'UniTravel krátkodobé cestovné poistenie';
+const MAX_OSOB = 11;
+
+const ZONY = { 252: 'Nemecko', 253: 'Spojené štáty', 254: 'Thajsko' };
+// názov na poistenie.sk → názov na webe Union
+const ALIASY = {
+  'USA': 'Spojené štáty',
+  'Južná Kórea': 'Kórea',
+  'Srílanka': 'Srí Lanka',
+  'Ruská federácia (Rusko) - Európska časť': 'Rusko',
+  'Ruská federácia (Rusko) - Neeurópska časť': 'Rusko',
+};
+
+// Krytie liečebných nákladov: kód z webu Union → text možnosti na poistenie.sk
+const KRYTIE = {
+  COVERAGE_100000: 'Liečebné náklady do 100 000 €',
+  COVERAGE_250000: 'Liečebné náklady do 250 000 €',
+  COVERAGE_350000: 'Liečebné náklady do 350 000 €',
+  COVERAGE_1000000: 'Liečebné náklady do 1 000 000 €',
+  INDEFINITE: 'Liečebné náklady – skutočne vzniknuté náklady',
+};
+const KRYTIE_NA_WEBE = ['COVERAGE_250000', 'COVERAGE_1000000', 'INDEFINITE'];
+const BALIK = { zah_a: 'Klasik', zah_b: 'Komfort', zah_c: 'Premium' };
+
+// „UniTravel krátkodobé cestovné poistenie (liečebné náklady do 250 000 €)“
+const nazovProduktu = krytie => `${PRODUKT} (${KRYTIE[krytie].replace(/^Liečebné náklady/, 'liečebné náklady')})`;
+const ZAKLADNY_KLUC = normalizuj(PRODUKT);
+
+function krajina(scenar) {
+  const { zona, nazov } = scenar.destinacia;
+  return zona ? ZONY[zona] : (ALIASY[nazov] ?? nazov);
+}
+
+// Čo Union online nevie vypočítať → kalkulačka sa preskočí s týmto dôvodom
+function nepodporovane(scenar) {
+  if (scenar.typCesty === 2) return 'celoročné poistenie Union ukáže cenu až po zadaní e-mailu a telefónu – zatiaľ sa neporovnáva';
+  if (scenar.destinacia.nazov === 'Slovensko') return 'Union má pre Slovensko iné balíky (hory / mimo hôr) – zatiaľ sa neporovnáva';
+  if (scenar.destinacia.zona && !ZONY[scenar.destinacia.zona]) return `zóna ${scenar.destinacia.zona} nemá zástupnú krajinu`;
+  if (scenar.veky.length > MAX_OSOB) return `Union online poistí najviac ${MAX_OSOB} osôb`;
+  if (scenar.ucel !== 1 && scenar.veky.some(v => v < 16)) return 'Union pri pracovnej ceste neponúka deti';
+  return null;
+}
+
+// Riadok poistenie.sk, ktorý web Union nemá (100 000 € je len na poistenie.sk)
+function nemaNaWebe(kluc) {
+  return kluc === ZAKLADNY_KLUC
+    ? 'web Union má liečebné náklady od 250 000 € (Klasik) – 100 000 € sa nedá porovnať'
+    : null;
+}
+
+// d.m.yyyy → yyyy-mm-dd
+const iso = d => d.split('.').reverse().map(x => x.padStart(2, '0')).join('-');
+
+async function klikniDen(page, datum) {
+  // bunka z vedľajšieho mesiaca (bez dp__pointer) sa nedá kliknúť
+  const den = page.locator(`[data-test-id="dp-${datum}"]:has(.dp__pointer)`).first();
+  for (let i = 0; i < 14 && !(await den.isVisible().catch(() => false)); i++) {
+    await page.getByRole('button', { name: 'Next month' }).first().click();
+  }
+  await den.click();
+}
+
+function skupiny(veky) {
+  return [
+    ['ADULT', veky.filter(v => v >= 31 && v <= 69).length],
+    ['YOUNG_ADULT', veky.filter(v => v >= 16 && v <= 30).length],
+    ['CHILD', veky.filter(v => v <= 15).length],
+    ['SENIOR', veky.filter(v => v >= 70).length],
+  ];
+}
+
+const aktivita = scenar =>
+  scenar.ucel === 2 ? 'Nemanuálna práca'
+  : scenar.ucel === 4 ? 'Manuálna práca'
+  : scenar.sport ? 'Rizikový šport'
+  : null; // predvolené „Turista + rekreačný šport“
+
+// -------------------------------------------------------------
+// Vyplnenie kroku 1 a výpočet
+// -------------------------------------------------------------
+
+async function vyplnUnion(page, scenar) {
+  const { odchod, prichod } = terminCesty(scenar.dni);
+
+  await test.step('Otvorenie kalkulačky Union', async () => {
+    await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await expect(page.getByPlaceholder('Vyberte krajinu')).toBeVisible({ timeout: 30_000 });
+  });
+
+  await test.step(`Krajina: ${krajina(scenar)}`, async () => {
+    const pole = page.getByPlaceholder('Vyberte krajinu');
+    await pole.click();
+    await pole.fill(krajina(scenar));
+    const nazov = new RegExp(`^\\s*${krajina(scenar).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i');
+    await page.getByRole('option', { name: nazov }).locator('visible=true').first().click();
+  });
+
+  await test.step('Doprava: Auto', () => page.locator('button', { hasText: /^\s*Auto\s*$/ }).click());
+
+  await test.step(`Termín: ${odchod} – ${prichod}`, async () => {
+    await page.locator('#travel-date-range').click();
+    await klikniDen(page, iso(odchod));
+    await klikniDen(page, iso(prichod));
+    await page.locator('button', { hasText: 'Potvrdiť' }).click();
+    await expect(page.getByText(new RegExp(`Dĺžka vášho poistenia je ${scenar.dni} d`))).toBeVisible();
+  });
+
+  await test.step(`Účel: ${scenar.ucel === 1 ? 'Dovolenka' : 'Práca'}`, () =>
+    page.locator(`input[value="${scenar.ucel === 1 ? 'HOLIDAY' : 'BUSINESS_TRIP'}"]`).check({ force: true }));
+
+  await test.step(`Osoby: ${scenar.veky.join(', ')} r.`, async () => {
+    for (const [skupina, pocet] of skupiny(scenar.veky)) {
+      const pole = page.locator(`[data-cy="people-counter-${skupina}"] input`);
+      if (!pocet && !(await pole.count())) continue; // pri práci nie je „Dieťa“
+      await pole.fill(String(pocet));
+    }
+    await page.keyboard.press('Tab');
+    await expect(page.getByText(new RegExp(`Poistenie uzatvárate pre ${scenar.veky.length} os`))).toBeVisible();
+  });
+
+  const akt = aktivita(scenar);
+  if (akt) {
+    await test.step(`Plánovaná aktivita: ${akt}`, async () => {
+      const vybery = page.getByRole('combobox', { name: 'Plánovaná aktivita' });
+      await expect(vybery).toHaveCount(scenar.veky.length);
+      for (let i = 0; i < scenar.veky.length; i++) {
+        await vybery.nth(i).click();
+        await page.getByRole('option', { name: akt, exact: true }).locator('visible=true').first().click();
+        await expect(vybery.nth(i)).toHaveValue(akt);
+      }
+    });
+  }
+}
+
+async function vypocitajUnion(page, scenar) {
+  await test.step('Union – vyplnenie kalkulačky', () => vyplnUnion(page, scenar));
+
+  return test.step('Union – ceny balíkov', async () => {
+    const odpoved = page.waitForResponse(r => r.url().includes('/ukcp-api/contract/calculate-packages'), { timeout: 60_000 });
+    await page.locator('button', { hasText: 'Zobraziť ponuku poistenia' }).click();
+    const data = await (await odpoved).json();
+    await expect(page.getByText('Vyberte si balík')).toBeVisible({ timeout: 30_000 });
+
+    const ceny = {};
+    const balicky = [];
+    for (const variant of data.variants ?? []) {
+      const poistenie = variant.model.insurance;
+      const ln = poistenie.additionalInsurance?.medicalExpensesAbroad;
+      const nazovBaliku = BALIK[variant.id] ?? variant.id;
+      balicky.push(`${nazovBaliku} ${String(poistenie.discountPrice).replace('.', ',')} €`);
+      if (!ln?.active || !KRYTIE_NA_WEBE.includes(ln.coverage)) continue;
+      ceny[normalizuj(nazovProduktu(ln.coverage))] = Math.round(ln.discountPrice * 100);
+    }
+
+    // Celková cena balíka na stránke = cena z odpovede (kontrola, že čítame správnu kalkuláciu)
+    for (const variant of data.variants ?? []) {
+      const nazovBaliku = BALIK[variant.id];
+      if (!nazovBaliku) continue;
+      const text = await page.getByText(nazovBaliku, { exact: true }).first()
+        .locator('xpath=following::*[contains(text(),"€")][1]').innerText().catch(() => null);
+      expect.soft(cenaVCentoch(text), `Union: cena balíka ${nazovBaliku} na stránke = odpoveď webu`)
+        .toBe(Math.round(variant.model.insurance.discountPrice * 100));
+    }
+
+    test.info().annotations.push({ type: 'poznámka', description:
+      `Union web – balíky: ${balicky.join(' · ')}. Porovnáva sa cena liečebných nákladov z balíka.` });
+    expect(Object.keys(ceny).length, 'Union: web nevrátil cenu liečebných nákladov').toBeGreaterThan(0);
+    return ceny;
+  });
+}
+
+// -------------------------------------------------------------
+// poistenie.sk: karta Union prepnutá na krytie, ktoré má aj web Union
+// -------------------------------------------------------------
+
+async function doplnPoistenie(page, api) {
+  const produkt = [...api.ceny.values()].find(v => v.typCesty === 1 && normalizuj(v.produkt) === ZAKLADNY_KLUC);
+  if (!produkt) return [];
+  const { produktId } = produkt;
+  const karta = page.locator(`article[data-test-id="Step2.CalculationResult.${produktId}"]`);
+  const vyber = karta.getByRole('combobox', { name: 'Liečebné náklady' });
+  const cena = karta.locator(`[data-test-id="Step2.CalculationResult.Price.${produktId}"]`);
+  const povodne = await vyber.inputValue();
+  const vysledok = [];
+
+  const prepni = async (moznost) => {
+    const odpoved = page.waitForResponse(r => r.url().includes(`/products/${produktId}/quotes`) && r.request().method() === 'POST',
+      { timeout: 30_000 });
+    await vyber.selectOption({ label: moznost });
+    const telo = await (await odpoved).json();
+    const centy = Math.round(telo.finalPrice * 100);
+    await expect.poll(async () => cenaVCentoch(await cena.innerText()), { timeout: 15_000 }).toBe(centy);
+    return centy;
+  };
+
+  await test.step('poistenie.sk – Union s krytím ako na webe Union', async () => {
+    try {
+      for (const krytie of KRYTIE_NA_WEBE) {
+        vysledok.push({ produkt: nazovProduktu(krytie), cena: await prepni(KRYTIE[krytie]) });
+      }
+    } finally {
+      await vyber.selectOption(povodne).catch(() => {});
+    }
+  });
+  return vysledok;
+}
+
+module.exports = { vypocitajUnion, vyplnUnion, nepodporovane, nemaNaWebe, doplnPoistenie, PRODUKT };
