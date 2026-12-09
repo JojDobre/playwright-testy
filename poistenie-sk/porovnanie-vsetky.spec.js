@@ -5,12 +5,17 @@
 // Pre každý scenár:
 //   1. vyplní poistenie.sk a načíta ceny všetkých poisťovní
 //   2. pre KAŽDÚ poisťovňu, ktorá sa zobrazila a má online kalkulačku
-//      (AXA, Allianz, Európska), vypočíta cenu na jej webe a porovná ju
+//      (Allianz, Európska, Union), vypočíta cenu na jej webe a porovná ju
 //   3. všetky ceny porovná aj s porovnávačom netfinancie.sk
 //
 // AXA: zatiaľ sa porovnáva LEN s netfinancie.sk (web AXA má iné zľavy –
 //      na poistenie.sk −50 %, na webe AXA −30 % – a prepočet nesedel).
 //      Kalkulačku AXA je možné vrátiť do zoznamu KALKULACKY nižšie.
+//
+// Union: poistenie.sk predáva len liečebné náklady (výber krytia na karte),
+//      web Union balíky – porovnáva sa cena liečebných nákladov pri rovnakom
+//      krytí (250 000 € / 1 000 000 € / skutočné náklady). Celoročné Union
+//      sa zatiaľ preskakuje (web pýta e-mail a telefón).
 //
 // Netfinancie: ponuka sa páruje podľa poisťovne a názvu produktu. Produkt,
 // ktorý netfinancie nemá, sa len zapíše. Rozdiel ceny je zatiaľ VAROVANIE
@@ -29,6 +34,7 @@ const scenare = [
 const k = require('./helpers/kalkulacka');
 const allianz = require('./helpers/allianz');
 const europska = require('./helpers/europska');
+const union = require('./helpers/union');
 const nf = require('./helpers/netfinancie');
 
 const NETFINANCIE_ROZDIEL_JE_CHYBA = false;
@@ -47,6 +53,14 @@ const KALKULACKY = [
     nazov: 'Európska', znacka: 'EUROPSKA',
     vypocitaj: europska.vypocitajEuropska, nepodporovane: europska.nepodporovane, volitelny: europska.volitelny,
     ocakavana: c => c, naWebe: c => c, popis: 'cena Európskej',
+  },
+  {
+    // poistenie.sk predáva Union po zložkách – porovnáva sa cena liečebných
+    // nákladov pri rovnakom krytí (viď helpers/union.js)
+    nazov: 'Union', znacka: 'UNION',
+    vypocitaj: union.vypocitajUnion, nepodporovane: union.nepodporovane,
+    doplnPoistenie: union.doplnPoistenie, nemaNaWebe: union.nemaNaWebe,
+    ocakavana: c => c, naWebe: c => c, popis: 'cena liečebných nákladov v balíku Union',
   },
 ];
 
@@ -108,6 +122,18 @@ test.describe('Porovnanie cien – poistenie.sk vs všetky poisťovne a netfinan
           continue;
         }
 
+        // Ďalšie varianty na poistenie.sk (napr. Union s iným krytím liečebných nákladov)
+        if (kal.doplnPoistenie) {
+          try {
+            for (const d of await kal.doplnPoistenie(page, api, scenar)) {
+              mojeh.push({ poistovna, znacka, produkt: d.produkt, kluc: k.normalizuj(d.produkt), cena: d.cena });
+            }
+          } catch (chyba) {
+            const sprava = String(chyba.message ?? chyba).split('\n')[0];
+            expect.soft(null, `${kal.nazov}: varianty na poistenie.sk sa nepodarilo načítať – ${sprava}`).not.toBeNull();
+          }
+        }
+
         const stranka = await context.newPage();
         let ceny = null;
         try {
@@ -134,6 +160,7 @@ test.describe('Porovnanie cien – poistenie.sk vs všetky poisťovne a netfinan
             ocakavana: ceny ? kal.ocakavana(bezna ?? null) : undefined,
             naWebe: ceny ? kal.naWebe(bezna ?? null) : undefined,
             volitelny: !p && !!kal.volitelny?.(kluc),
+            nemaNaWebe: p && bezna == null ? kal.nemaNaWebe?.(kluc) ?? null : null,
           });
         }
       }
@@ -156,6 +183,7 @@ test.describe('Porovnanie cien – poistenie.sk vs všetky poisťovne a netfinan
         const nfPonuka = nfPonuky ? nf.najdiPonuku(nfPonuky, r.poistovna, r.produkt) : undefined;
         const webZhoda = r.web === undefined ? '—'
           : r.volitelny ? 'len ' + r.kalkulacka.nazov
+          : r.nemaNaWebe ? 'web nemá'
           : (r.poistenie == null && r.ocakavana == null) ? '—'
           : rovnake(r.poistenie, r.ocakavana, TOLERANCIA) ? 'áno' : 'NIE';
         const nfZhoda = nfPonuky == null ? '—'
@@ -188,6 +216,10 @@ test.describe('Porovnanie cien – poistenie.sk vs všetky poisťovne a netfinan
         for (const [i, r] of riadky.entries()) {
           const t = tabulka[i];
           if (t.zhoda === '—') continue;
+          if (r.nemaNaWebe) {
+            testInfo.annotations.push({ type: 'poznámka', description: `${r.poistovna} – ${r.produkt}: ${r.nemaNaWebe}` });
+            continue;
+          }
           if (r.volitelny) {
             testInfo.annotations.push({ type: 'varovanie', description:
               `${r.kalkulacka.nazov} ponúka aj ${r.produkt} za ${k.formatCeny(r.web)} – poistenie.sk tento variant neponúka` });
