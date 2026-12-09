@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<title>Výsledky testov – poistenie.sk</title>
+<style>
+  body { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 13px; margin: 0; color: #222; background: #fff; }
+  header { padding: 10px 14px; background: #217346; color: #fff; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  .suhrn span { margin-right: 12px; }
+  .nastroje { padding: 8px 14px; background: #f3f3f3; border-bottom: 1px solid #d0d0d0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .nastroje input, .nastroje select, .nastroje button { font: inherit; padding: 3px 6px; }
+  .obal { overflow: auto; height: calc(100vh - 92px); }
+  table { border-collapse: collapse; width: max-content; min-width: 100%; }
+  th, td { border: 1px solid #d4d4d4; padding: 3px 6px; vertical-align: top; text-align: left; }
+  th { background: #e9e9e9; position: sticky; top: 0; z-index: 1; cursor: pointer; user-select: none; white-space: nowrap; }
+  th.cislo { background: #e9e9e9; }
+  td.cislo { background: #f3f3f3; color: #666; text-align: right; }
+  tr.passed td.vysledok { background: #c6efce; color: #006100; }
+  tr.failed td.vysledok, tr.timedOut td.vysledok, tr.interrupted td.vysledok { background: #ffc7ce; color: #9c0006; }
+  tr.skipped td.vysledok { background: #ededed; color: #555; }
+  tr.failed, tr.timedOut { background: #fff5f6; }
+  tr.riadok:hover { background: #e8f1fb; cursor: pointer; }
+  td.dovod { max-width: 520px; white-space: pre-wrap; }
+  td.varovanie { max-width: 280px; white-space: pre-wrap; color: #8a6100; }
+  tr.detail > td { background: #fafafa; padding: 10px 14px; }
+  .detail h3 { margin: 8px 0 4px; font-size: 13px; }
+  .detail pre { white-space: pre-wrap; background: #fff; border: 1px solid #ddd; padding: 6px; margin: 0 0 6px; max-width: 1200px; }
+  .detail table { width: auto; min-width: 0; margin-bottom: 6px; }
+  .detail th { position: static; }
+  .nie { background: #ffc7ce; }
+  .ano { background: #c6efce; }
+  .skryte { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Výsledky testov – poistenie.sk</h1>
+  <div class="suhrn" id="suhrn"></div>
+</header>
+<div class="nastroje">
+  <label>Výsledok: <select id="filtrVysledok">
+    <option value="">všetky</option><option value="passed">prešli</option>
+    <option value="neprešli">neprešli</option><option value="skipped">preskočené</option>
+  </select></label>
+  <label>Test: <select id="filtrSubor"><option value="">všetky</option></select></label>
+  <label>Hľadať: <input id="hladat" placeholder="ID, krajina, poisťovňa, chyba…" size="34"></label>
+  <button id="csv">Stiahnuť CSV (Excel)</button>
+  <a href="../playwright-report/index.html">Podrobný Playwright report</a>
+  <span style="color:#666">Klik na riadok = detail (chyby, ceny)</span>
+</div>
+<div class="obal"><table id="tabulka"><thead></thead><tbody></tbody></table></div>
+<script>
+const DATA = {"riadky":[{"subor":"porovnanie-kalkulacky.spec.js","nazov":"TOP-001 – Európa, 1 osoba, 4 dni – vs AXA","projekt":"poistenie","vysledok":"failed","trvanie":12965,"scenar":{"id":"TOP-001","popis":"Európa, 1 osoba, 4 dni","destinacia":{"zona":252},"ucel":1,"typCesty":1,"dni":4,"veky":[18],"poistovna":"AXA ASSISTANCE","produkt":"EXCELENT"},"chyby":["Error: REFERENCE: poistenie.sk 5,38 € vs AXA 8,08 €\n\nexpect(received).toBe(expected) // Object.is equality\n\nExpected: 808\nReceived: 538","Error: KOMFORT: poistenie.sk 6,34 € vs AXA 13,64 €\n\nexpect(received).toBe(expected) // Object.is equality\n\nExpected: 1364\nReceived: 634","Error: EXCELENT: poistenie.sk 7,86 € vs AXA 17,48 €\n\nexpect(received).toBe(expected) // Object.is equality\n\nExpected: 1748\nReceived: 786"],"dovod":"REFERENCE: poistenie.sk 5,38 € vs AXA 8,08 €\nKOMFORT: poistenie.sk 6,34 € vs AXA 13,64 €\nEXCELENT: poistenie.sk 7,86 € vs AXA 17,48 €","varovania":["Chyby počas načítania:\n  • API produkt 84 (typ cesty 2): net::ERR_FAILED\n  • API produkt 80 (typ cesty 1): net::ERR_FAILED\n  • API produkt 64 (typ cesty 2): net::ERR_FAILED\n  • API produkt 85 (typ cesty 2): net::ERR_FAILED\n  • API produkt 65 (typ cesty 2): net::ERR_FAILED\n  • API produkt 81 (typ cesty 1): net::ERR_FAILED\n  • API produkt 86 (typ cesty 2): net::ERR_FAILED\n  • API produkt 83 (typ cesty 1): net::ERR_FAILED\n  • API produkt 82 (typ cesty 1): net::ERR_FAILED\n  • API produkt 63 (typ cesty 2): net::ERR_FAILED\n  • API produkt 138 (typ cesty 2): net::ERR_FAILED\n  • API produkt 137 (typ cesty 2): net::ERR_FAILED\n  • API produkt 136 (typ cesty 2): net::ERR_FAILED\n  • API produkt 14 (typ cesty 1): net::ERR_FAILED\n  • karta produktu 14 sa stále načítava (jej API zlyhalo)\n  • karta produktu 80 sa stále načítava (jej API zlyhalo)\n  • karta produktu 81 sa stále načítava (jej API zlyhalo)\n  • karta produktu 82 sa stále načítava (jej API zlyhalo)\n  • karta produktu 83 sa stále načítava (jej API zlyhalo)\n  • konzola: Failed to load resource: the server responded with a status of 403 ()\n  • konzola: Failed to load resource: the server responded with a status of 404 ()\n  • konzola: Failed to load resource: the server responded with a status of 422 ()\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/84/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Failed to load resource: net::ERR_FAILED\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/80/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/64/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/85/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/65/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/81/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/86/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/83/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/82/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/63/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/138/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/137/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/136/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n  • konzola: Access to XMLHttpRequest at 'https://devtravel.poistenie.sk/api/products/14/quotes' from origin 'https://devnove.poistenie.sk' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource."],"poznamky":[],"cena":"","ponuky":null,"termin":{"odchod":"10.12.2026","prichod":"13.12.2026"},"porovnanie":{"kalkulacka":"AXA","tabulka":[{"produkt":"REFERENCE","poistenie.sk":"5,38 €","AXA":"8,08 €","rozdiel":"-2,70 €","zhoda":"NIE"},{"produkt":"KOMFORT","poistenie.sk":"6,34 €","AXA":"13,64 €","rozdiel":"-7,30 €","zhoda":"NIE"},{"produkt":"EXCELENT","poistenie.sk":"7,86 €","AXA":"17,48 €","rozdiel":"-9,62 €","zhoda":"NIE"}],"kalkulacky":null,"netfinancie":null,"netfinancieChyba":null},"pokus":0,"destinacia":"Európa","ucel":"Turistika","vysledokText":"Neprešiel"}],"zaciatok":"9. 12. 2026 17:08:08","trvanie":15,"stav":"failed"};
+const STLPCE = [
+  ['id', 'ID', r => r.scenar?.id ?? ''],
+  ['test', 'Test', r => r.porovnanie ? (r.porovnanie.kalkulacky ? 'všetky poisťovne' : 'vs ' + r.porovnanie.kalkulacka)
+    : (r.nazov.match(/ – (vs \S+)$/)?.[1] ?? r.subor.replace('.spec.js', ''))],
+  ['popis', 'Popis', r => r.scenar?.popis ?? r.nazov],
+  ['poistovna', 'Cieľová poisťovňa', r => [r.scenar?.poistovna, r.scenar?.produkt].filter(Boolean).join(' – ')],
+  ['destinacia', 'Destinácia', r => r.destinacia],
+  ['typ', 'Typ', r => r.scenar ? (r.scenar.typCesty === 2 ? 'Opakované' : 'Jednorazová') : ''],
+  ['dni', 'Dni', r => r.scenar?.dni ?? ''],
+  ['termin', 'Termín', r => r.termin ? r.termin.odchod + (r.scenar?.typCesty === 2 ? '' : ' – ' + r.termin.prichod) : ''],
+  ['veky', 'Veky', r => r.scenar?.veky.join(', ') ?? ''],
+  ['osoby', 'Osôb', r => r.scenar?.veky.length ?? ''],
+  ['rodina', 'Rodina', r => r.scenar ? (r.scenar.rodina ? 'áno' : 'nie') : ''],
+  ['sport', 'Šport', r => r.scenar ? (r.scenar.sport ? 'áno' : 'nie') : ''],
+  ['ucel', 'Účel', r => r.ucel],
+  ['vysledok', 'Výsledok', r => r.vysledokText],
+  ['dovod', 'Dôvod', r => r.dovod],
+  ['cena', 'Cena / zhoda', r => r.porovnanie?.kalkulacky ? zhodaVsetky(r.porovnanie)
+    : r.porovnanie ? 'zhoda ' + r.porovnanie.tabulka.filter(t => t.zhoda === 'áno').length + '/' + r.porovnanie.tabulka.filter(t => !/^len /.test(t.zhoda)).length
+    : r.cena],
+  ['varovanie', 'Varovania', r => r.varovania.length ? r.varovania.length + '× ' + r.varovania[0].split('\n')[0] : ''],
+  ['trvanie', 'Trvanie', r => (r.trvanie / 1000).toFixed(0) + ' s'],
+];
+
+// Súhrn pre porovnanie so všetkými poisťovňami: „web 5/6 · netfinancie 2/3“
+function zhodaVsetky(p) {
+  const pocet = (stlpec) => {
+    const s = p.tabulka.filter(t => t[stlpec] === 'áno' || t[stlpec] === 'NIE');
+    return s.filter(t => t[stlpec] === 'áno').length + '/' + s.length;
+  };
+  return 'web ' + pocet('zhoda') + ' · netfinancie ' + (p.netfinancie ? pocet('zhoda netfinancie') : 'chyba');
+}
+
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const cena = c => c == null ? '—' : (c / 100).toFixed(2).replace('.', ',') + ' €';
+let triedenie = { stlpec: null, smer: 1 };
+
+// Súhrn
+const pocet = s => DATA.riadky.filter(r => s.includes(r.vysledok)).length;
+document.getElementById('suhrn').innerHTML =
+  '<span>Spustené: ' + esc(DATA.zaciatok) + '</span><span>Trvanie: ' + Math.floor(DATA.trvanie / 60) + ' min ' + DATA.trvanie % 60 + ' s</span>' +
+  '<span>Spolu: ' + DATA.riadky.length + '</span><span>✔ Prešli: ' + pocet(['passed']) + '</span>' +
+  '<span>✘ Neprešli: ' + pocet(['failed', 'timedOut', 'interrupted']) + '</span><span>⏭ Preskočené: ' + pocet(['skipped']) + '</span>';
+
+// Filter podľa súboru testov
+const subory = [...new Set(DATA.riadky.map(r => r.subor))];
+document.getElementById('filtrSubor').innerHTML += subory.map(s => '<option>' + esc(s) + '</option>').join('');
+
+function detail(r) {
+  let h = '';
+  if (r.scenar) h += '<h3>Vstupné dáta</h3><pre>' + esc(JSON.stringify(r.scenar, null, 2)) + '</pre>';
+  if (r.chyby.length) h += '<h3>Chyby (' + r.chyby.length + ')</h3>' + r.chyby.map(c => '<pre>' + esc(c) + '</pre>').join('');
+  if (r.varovania.length) h += '<h3>Varovania</h3>' + r.varovania.map(c => '<pre>' + esc(c) + '</pre>').join('');
+  if (r.poznamky.length) h += '<h3>Poznámky</h3>' + r.poznamky.map(c => '<pre>' + esc(c) + '</pre>').join('');
+  if (r.porovnanie?.kalkulacky) {
+    const p = r.porovnanie;
+    const kluce = Object.keys(p.tabulka[0] ?? {});
+    const farba = v => v === 'áno' ? ' class="ano"' : v === 'NIE' ? ' class="nie"' : '';
+    h += '<h3>Porovnanie: poistenie.sk vs web poisťovne a netfinancie.sk</h3><table><tr>' +
+      kluce.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr>' +
+      p.tabulka.map(t => '<tr>' + kluce.map(k => '<td' + (/^zhoda/.test(k) ? farba(t[k]) : '') + '>' + esc(t[k]) + '</td>').join('') + '</tr>').join('') + '</table>';
+    h += '<h3>Kalkulačky poisťovní</h3><table><tr><th>Poisťovňa</th><th>Stav</th><th>Poznámka</th></tr>' +
+      p.kalkulacky.map(x => '<tr' + (x.stav === 'chyba' ? ' class="nie"' : x.stav === 'ok' ? ' class="ano"' : '') + '><td>' + esc(x.poistovna) +
+        '</td><td>' + esc(x.stav) + '</td><td>' + esc(x.sprava) + '</td></tr>').join('') + '</table>';
+    if (p.netfinancieChyba) h += '<h3>netfinancie.sk</h3><pre>' + esc(p.netfinancieChyba) + '</pre>';
+    if (p.netfinancie?.length) {
+      h += '<h3>Všetky ponuky na netfinancie.sk (' + p.netfinancie.length + ')</h3><table><tr><th>Poisťovňa</th><th>Produkt</th><th>Cena</th></tr>' +
+        p.netfinancie.map(n => '<tr><td>' + esc(n.poistovna) + '</td><td>' + esc(n.produkt) + '</td><td>' + cena(n.cena) + '</td></tr>').join('') + '</table>';
+    }
+  } else if (r.porovnanie) {
+    const kluce = Object.keys(r.porovnanie.tabulka[0] ?? {});
+    h += '<h3>Porovnanie s kalkulačkou ' + esc(r.porovnanie.kalkulacka) + ' (bežná cena)</h3><table><tr>' +
+      kluce.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr>' +
+      r.porovnanie.tabulka.map(t => '<tr class="' + (t.zhoda === 'áno' ? 'ano' : 'nie') + '">' +
+        kluce.map(k => '<td>' + esc(t[k]) + '</td>').join('') + '</tr>').join('') + '</table>';
+  }
+  if (r.ponuky?.length) {
+    h += '<h3>Ponuky na poistenie.sk (' + r.ponuky.length + ')</h3><table><tr><th>Poisťovňa</th><th>Produkt</th><th>Cena na stránke</th><th>Cena z API</th><th>Zhoda</th></tr>' +
+      r.ponuky.map(p => '<tr class="' + (p.cenaStranka === p.cenaApi ? '' : 'nie') + '"><td>' + esc(p.poistovna) + '</td><td>' +
+        esc((p.produkt ?? '') + (p.opakovaneCesty ? ' (opakované cesty)' : '')) + '</td><td>' + cena(p.cenaStranka) + '</td><td>' +
+        cena(p.cenaApi) + '</td><td>' + (p.cenaStranka === p.cenaApi ? 'áno' : 'NIE') + '</td></tr>').join('') + '</table>';
+  }
+  return h || '<i>Bez podrobností</i>';
+}
+
+function vykresli() {
+  const fv = document.getElementById('filtrVysledok').value;
+  const fs = document.getElementById('filtrSubor').value;
+  const q = document.getElementById('hladat').value.toLowerCase();
+  let riadky = DATA.riadky.filter(r =>
+    (!fv || (fv === 'neprešli' ? ['failed', 'timedOut', 'interrupted'].includes(r.vysledok) : r.vysledok === fv)) &&
+    (!fs || r.subor === fs) &&
+    (!q || (STLPCE.map(s => s[2](r)).join(' ') + ' ' + r.chyby.join(' ')).toLowerCase().includes(q)));
+
+  if (triedenie.stlpec) {
+    const f = STLPCE.find(s => s[0] === triedenie.stlpec)[2];
+    riadky = [...riadky].sort((a, b) => String(f(a)).localeCompare(String(f(b)), 'sk', { numeric: true }) * triedenie.smer);
+  }
+
+  document.querySelector('#tabulka thead').innerHTML = '<tr><th class="cislo">#</th>' + STLPCE.map(s =>
+    '<th data-s="' + s[0] + '">' + s[1] + (triedenie.stlpec === s[0] ? (triedenie.smer > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr>';
+  document.querySelector('#tabulka tbody').innerHTML = riadky.map((r, i) =>
+    '<tr class="riadok ' + r.vysledok + '" data-i="' + DATA.riadky.indexOf(r) + '"><td class="cislo">' + (i + 1) + '</td>' +
+    STLPCE.map(s => '<td class="' + s[0] + '">' + esc(s[2](r)) + '</td>').join('') + '</tr>' +
+    '<tr class="detail skryte"><td colspan="' + (STLPCE.length + 1) + '"></td></tr>').join('');
+}
+
+document.querySelector('#tabulka thead').addEventListener('click', e => {
+  const s = e.target.closest('th')?.dataset.s;
+  if (!s) return;
+  triedenie = { stlpec: s, smer: triedenie.stlpec === s ? -triedenie.smer : 1 };
+  vykresli();
+});
+document.querySelector('#tabulka tbody').addEventListener('click', e => {
+  const tr = e.target.closest('tr.riadok');
+  if (!tr) return;
+  const d = tr.nextElementSibling;
+  if (d.classList.toggle('skryte') === false && !d.firstChild.innerHTML) d.firstChild.innerHTML = detail(DATA.riadky[tr.dataset.i]);
+});
+['filtrVysledok', 'filtrSubor', 'hladat'].forEach(id => document.getElementById(id).addEventListener('input', vykresli));
+
+// CSV pre Excel (bodkočiarka + BOM, aby Excel správne zobrazil diakritiku)
+document.getElementById('csv').addEventListener('click', () => {
+  const bunka = t => '"' + String(t ?? '').replace(/"/g, '""') + '"';
+  const csv = [STLPCE.map(s => bunka(s[1])).join(';'),
+    ...DATA.riadky.map(r => STLPCE.map(s => bunka(s[2](r))).join(';'))].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'vysledky-testov.csv';
+  a.click();
+});
+
+vykresli();
+</script>
+</body>
+</html>
