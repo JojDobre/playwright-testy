@@ -4,6 +4,7 @@
 //
 // Pre každý scenár, ktorého cieľová poisťovňa má kalkulačku (AXA,
 // Allianz, Európska):
+//   (AXA zatiaľ DOČASNE cez netfinancie.sk – viď AXA_CEZ_NETFINANCIE)
 //   1. vypočíta ceny na poistenie.sk (rovnako ako kalkulacka-scenare.spec.js)
 //   2. v novej karte prehliadača vyplní kalkulačku poisťovne
 //   3. porovná každý produkt: poistenie.sk  vs.  bežná cena (pred zľavou)
@@ -21,9 +22,17 @@ const k = require('./helpers/kalkulacka');
 const axa = require('./helpers/axa');
 const allianz = require('./helpers/allianz');
 const europska = require('./helpers/europska');
+const nf = require('./helpers/netfinancie');
+
+// DOČASNE: AXA sa porovnáva s netfinancie.sk namiesto webu AXA
+// (web AXA má iné zľavy a prepočet nesedel). Návrat na web AXA:
+// nastav AXA_CEZ_NETFINANCIE = false.
+const AXA_CEZ_NETFINANCIE = true;
 
 const KALKULACKY = [
-  { nazov: 'AXA', poistovna: 'AXA ASSISTANCE', vypocitaj: axa.vypocitajAxa, nepodporovane: axa.nepodporovane },
+  AXA_CEZ_NETFINANCIE
+    ? { nazov: 'AXA (netfinancie)', poistovna: 'AXA ASSISTANCE', vypocitaj: nf.kalkulackaCez('AXA'), nepodporovane: () => null }
+    : { nazov: 'AXA', poistovna: 'AXA ASSISTANCE', vypocitaj: axa.vypocitajAxa, nepodporovane: axa.nepodporovane },
   { nazov: 'Allianz', poistovna: 'ALLIANZ', vypocitaj: allianz.vypocitajAllianz, nepodporovane: allianz.nepodporovane },
   { nazov: 'Európska', poistovna: 'EUROPSKA CESTOVNA POISTOVNA', vypocitaj: europska.vypocitajEuropska, nepodporovane: europska.nepodporovane, volitelny: europska.volitelny },
 ];

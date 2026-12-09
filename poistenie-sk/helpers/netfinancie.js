@@ -17,7 +17,7 @@
 // Výsledok: zoznam ponúk { poistovna, produkt, cena } – cena z karty (v centoch).
 
 const { test, expect } = require('@playwright/test');
-const { cenaVCentoch, normalizuj } = require('./kalkulacka');
+const { cenaVCentoch, normalizuj, formatCeny } = require('./kalkulacka');
 const { EUROPA } = require('./allianz');
 
 const URL = 'https://www.netfinancie.sk/cestovne-poistenie-porovnanie-kalkulacka-online/';
@@ -219,4 +219,28 @@ function najdiPonuku(ponuky, poistovna, produkt) {
   return ponuky.find(n => znacka(n.poistovna) === z && normalizuj(n.produkt) === hladam);
 }
 
-module.exports = { vypocitajNetfinancie, znacka, najdiPonuku };
+// Ceny jednej poisťovne z netfinancie pod názvami produktov z poistenie.sk
+// napr. AXA → { REFERENCE: 538, KOMFORT: 634, EXCELENT: 786 } (v centoch)
+function cenyPoistovne(ponuky, z) {
+  const spat = Object.fromEntries(Object.entries(PRODUKTY[z] ?? {}).map(([nasa, ich]) => [ich, nasa]));
+  const ceny = {};
+  for (const n of ponuky) {
+    if (znacka(n.poistovna) !== z || n.cena == null) continue;
+    const kluc = normalizuj(n.produkt);
+    // Ak poznáme mapovanie produktov, berieme len produkty predávané aj na poistenie.sk
+    // (napr. AXA „Dovolenka autom / lietadlom“ na poistenie.sk nie je)
+    if (PRODUKTY[z] && !spat[kluc]) continue;
+    ceny[spat[kluc] ?? kluc] = n.cena;
+  }
+  return ceny;
+}
+
+// Netfinancie ako náhrada kalkulačky jednej poisťovne (porovnanie-kalkulacky.spec.js)
+const kalkulackaCez = z => async (page, scenar) => {
+  const ponuky = await vypocitajNetfinancie(page, scenar);
+  test.info().annotations.push({ type: 'poznámka', description:
+    `${z}: ceny z netfinancie.sk (${ponuky.filter(n => znacka(n.poistovna) === z).map(n => `${n.produkt} ${formatCeny(n.cena)}`).join(', ') || 'žiadna ponuka'})` });
+  return cenyPoistovne(ponuky, z);
+};
+
+module.exports = { vypocitajNetfinancie, znacka, najdiPonuku, cenyPoistovne, kalkulackaCez };
