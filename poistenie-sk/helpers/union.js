@@ -119,6 +119,9 @@ async function vyplnUnion(page, scenar) {
   await test.step('Otvorenie kalkulačky Union', async () => {
     await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await expect(page.getByPlaceholder('Vyberte krajinu')).toBeVisible({ timeout: 30_000 });
+    // Cookie lišta (ak sa zobrazí) môže prekryť tlačidlá
+    await page.locator('#CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll, button:has-text("Povoliť všetky")')
+      .first().click({ timeout: 5_000 }).catch(() => {});
   });
 
   await test.step(`Krajina: ${krajina(scenar)}`, async () => {
@@ -142,8 +145,16 @@ async function vyplnUnion(page, scenar) {
     await expect(page.getByText(new RegExp(`Dĺžka vášho poistenia je ${scenar.dni} d`))).toBeVisible();
   });
 
-  await test.step(`Účel: ${scenar.ucel === 1 ? 'Dovolenka' : 'Práca'}`, () =>
-    page.locator(`input[value="${scenar.ucel === 1 ? 'HOLIDAY' : 'BUSINESS_TRIP'}"]`).check({ force: true }));
+  await test.step(`Účel: ${scenar.ucel === 1 ? 'Dovolenka' : 'Práca'}`, async () => {
+    // Skrytý radio button sa niekedy kliknutím neprepne (stránka ešte dobieha) →
+    // klikne sa na viditeľnú dlaždicu a skúša sa znova, kým nie je vybraný
+    const radio = page.locator(`input[value="${scenar.ucel === 1 ? 'HOLIDAY' : 'BUSINESS_TRIP'}"]`);
+    const dlazdica = page.locator('label').filter({ has: radio });
+    await expect(async () => {
+      if (!(await radio.isChecked())) await dlazdica.click({ timeout: 3_000 });
+      await expect(radio).toBeChecked({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+  });
 
   await test.step(`Osoby: ${scenar.veky.join(', ')} r.`, async () => {
     for (const [skupina, pocet] of skupiny(scenar.veky)) {
