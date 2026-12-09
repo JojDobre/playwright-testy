@@ -1,24 +1,32 @@
-// NÁVRH – zatiaľ sa nespúšťa (nie je .spec.js). Diskutujeme o rozsahu mobilných testov.
 // =============================================================
 // Poistenie.sk na MOBILE – Android (Chrome) a iOS (Safari)
 // =============================================================
 //
-// Beží v projektoch „mobil-android“ a „mobil-ios“ (playwright.config.js):
-// prehliadač má rozmer, dotyk a user-agent mobilu (Pixel 7 / iPhone 14).
+// Beží v projektoch „mobil-android“ (Pixel 7, Chrome) a „mobil-ios“
+// (iPhone 14, Safari/WebKit) – viď playwright.config.js.
+// Simulované prostredie (sieť, procesor, dotyk, jazyk, čas) – helpers/mobil.js.
 //
-// Pre každý TOP scenár:
-//   1. vyplní krok 1 a počká na ceny (rovnako ako na počítači)
+// Pre každý TOP 20 scenár:
+//   1. ťukaním vyplní krok 1 a počká, kým sa načítajú všetky ponuky
+//      (zmeria, ako dlho to na mobilnej sieti trvá)
 //   2. stránka sa nesmie posúvať do strany (nič nevytŕča z obrazovky)
-//   3. každá karta poisťovne je celá na šírku obrazovky, má cenu
+//   3. každá karta poisťovne je celá na šírku obrazovky, má viditeľnú cenu
 //      a tlačidlo „Poistiť online“
-//   4. cena na karte = cena z API
-//   5. do reportu pribudne snímka celej stránky
+//   4. do reportu pribudne snímka celej stránky
+// Ceny sa zatiaľ NEporovnávajú (to robia ostatné testy).
 //
 // Spustenie:  npm run test:mobil        (UI: npm run test:mobil:ui)
+//   len Android:  npx playwright test --project=mobil-android
+//   len iOS:      npx playwright test --project=mobil-ios
+//   iná sieť:     $env:MOBIL_SIET="3g"; npx playwright test --project=mobil-android
 
 const { test, expect } = require('@playwright/test');
-const scenare = require('../data/scenare'); // TOP 20
-const k = require('../helpers/kalkulacka');
+const scenare = require('./data/scenare'); // TOP 20
+const k = require('./helpers/kalkulacka');
+const { nastavProstredie } = require('./helpers/mobil');
+
+// Načítanie ponúk dlhšie ako toto (sekundy) je varovanie v reporte
+const POMALE_NACITANIE_S = 30;
 
 // Koľko pixelov smie stránka „pretekať“ do strany (zaokrúhľovanie)
 const TOLERANCIA_PX = 1;
@@ -41,14 +49,13 @@ async function pretekanie(page) {
 }
 
 test.describe('Poistenie.sk – mobil', () => {
-  test.describe.configure({ mode: 'parallel', timeout: 180_000 });
+  test.describe.configure({ mode: 'parallel', timeout: 300_000 });
 
   for (const scenar of scenare) {
     test(`${scenar.id} – ${scenar.popis} – mobil`, async ({ page }, testInfo) => {
       await testInfo.attach('scenar.json', { contentType: 'application/json', body: JSON.stringify(scenar) });
-      const { width, height } = page.viewportSize();
-      testInfo.annotations.push({ type: 'poznámka', description: `${testInfo.project.name}: obrazovka ${width} × ${height} px` });
-
+      const { width } = page.viewportSize();
+      await nastavProstredie(page, testInfo);
       const api = k.sledujApi(page);
 
       await test.step('Krok 1 – vstupné údaje', () => k.vyplnKrok1(page, scenar));
@@ -56,8 +63,12 @@ test.describe('Poistenie.sk – mobil', () => {
         expect.soft(await pretekanie(page), 'Krok 1 na mobile').toBeNull();
       });
 
-      await test.step('Krok 2 – načítanie cien', async () => {
+      await test.step('Krok 2 – načítanie ponúk', async () => {
+        const start = Date.now();
         await k.nacitajCeny(page, api, scenar);
+        const sekundy = (Date.now() - start) / 1000;
+        testInfo.annotations.push({ type: sekundy > POMALE_NACITANIE_S ? 'varovanie' : 'poznámka',
+          description: `Načítanie všetkých ponúk na mobile: ${sekundy.toFixed(1)} s` });
         if (scenar.sport) await k.zapniSporty(page, api, scenar);
       });
       if (api.chyby.size || api.konzola.length) {
@@ -75,11 +86,12 @@ test.describe('Poistenie.sk – mobil', () => {
         for (const karta of zoznam) {
           const a = api.ceny.get(`${karta.produktId}|${karta.opakovaneCesty ? 2 : scenar.typCesty}`);
           const nazov = a ? `${a.poistovna} – ${a.produkt}${karta.opakovaneCesty ? ' (opakované cesty)' : ''}` : `produkt ${karta.produktId}`;
-          const el = page.locator(`article[data-test-id^="Step2.CalculationResult.${karta.produktId}"]`)
-            .nth(karta.opakovaneCesty ? 1 : 0);
+          const el = page.locator(`article[data-test-id="Step2.CalculationResult.${karta.produktId}${karta.opakovaneCesty ? '.repeatedTrips' : ''}"]`);
 
-          await el.scrollIntoViewIfNeeded();
-          await expect.soft(el, `${nazov}: karta je viditeľná`).toBeVisible();
+          // Každý krok má vlastný časový limit – neviditeľná karta je chyba, nie zaseknutý test
+          const viditelna = await el.scrollIntoViewIfNeeded({ timeout: 10_000 }).then(() => true, () => false);
+          expect.soft(viditelna, `${nazov}: karta je na mobile viditeľná`).toBe(true);
+          if (!viditelna) continue;
 
           const box = await el.boundingBox();
           expect.soft(box && box.x >= -TOLERANCIA_PX && box.x + box.width <= width + TOLERANCIA_PX,
@@ -87,25 +99,25 @@ test.describe('Poistenie.sk – mobil', () => {
             .toBe(true);
 
           await expect.soft(el.locator(`[data-test-id="Step2.CalculationResult.Price.${karta.produktId}"]`),
-            `${nazov}: cena je viditeľná`).toBeVisible();
+            `${nazov}: cena je viditeľná`).toBeVisible({ timeout: 5_000 });
 
           const kupit = el.getByRole('button', { name: /Poistiť online/i }).first();
-          await kupit.scrollIntoViewIfNeeded().catch(() => {});
-          await expect.soft(kupit, `${nazov}: tlačidlo „Poistiť online“ je viditeľné`).toBeVisible();
-          const b = await kupit.boundingBox();
+          await kupit.scrollIntoViewIfNeeded({ timeout: 5_000 }).catch(() => {});
+          await expect.soft(kupit, `${nazov}: tlačidlo „Poistiť online“ je viditeľné`).toBeVisible({ timeout: 5_000 });
+          const b = await kupit.boundingBox({ timeout: 5_000 }).catch(() => null);
           expect.soft(b && b.x + b.width <= width + TOLERANCIA_PX,
             `${nazov}: tlačidlo „Poistiť online“ je celé na obrazovke`).toBe(true);
 
-          if (a) expect.soft(karta.cena, `${nazov}: cena na karte = API`).toBe(a.cena);
+          expect.soft(karta.cena, `${nazov}: na karte je cena`).not.toBeNull();
         }
         return zoznam;
       });
 
-      console.log(`\n===== ${scenar.id} – ${testInfo.project.name} – ${karty.length} ponúk =====`);
-      await testInfo.attach('mobil.png', {
-        contentType: 'image/png',
-        body: await page.screenshot({ fullPage: true }),
-      });
+      console.log(`${scenar.id} – ${testInfo.project.name}: ${karty.length} ponúk`);
+      // Celá stránka; ak je príliš dlhá na jeden obrázok (> 32 767 px), len viditeľná časť zhora
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const snimka = await page.screenshot({ fullPage: true }).catch(() => page.screenshot());
+      await testInfo.attach('mobil.png', { contentType: 'image/png', body: snimka });
     });
   }
 });

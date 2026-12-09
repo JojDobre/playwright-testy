@@ -15,6 +15,8 @@
     "test:europska": "playwright test --project=poistenie porovnanie-kalkulacky -g \"vs Európska\" --workers=1 --headed",
     "test:vsetky": "playwright test --project=poistenie porovnanie-vsetky --workers=2",
     "test:vsetky:ui": "playwright test --project=poistenie porovnanie-vsetky --ui",
+    "test:mobil": "playwright test --project=mobil-android --project=mobil-ios",
+    "test:mobil:ui": "playwright test --project=mobil-android --project=mobil-ios --ui",
     "test:cvicne": "playwright test --project=cvicne"
   },
   "keywords": [],

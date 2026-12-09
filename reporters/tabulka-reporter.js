@@ -109,7 +109,7 @@ class TabulkaReporter {
       ucel: r.scenar ? UCEL[r.scenar.ucel] ?? r.scenar.ucel : '',
       vysledokText: VYSLEDOK[r.vysledok] ?? r.vysledok,
     }));
-    riadky.sort((a, b) => (a.subor + a.nazov).localeCompare(b.subor + b.nazov, 'sk', { numeric: true }));
+    riadky.sort((a, b) => (a.subor + a.nazov + a.projekt).localeCompare(b.subor + b.nazov + b.projekt, 'sk', { numeric: true }));
 
     const priecinok = path.resolve(this.rootDir ?? process.cwd(), this.outputFolder);
     fs.mkdirSync(priecinok, { recursive: true });
@@ -202,6 +202,7 @@ const DATA = ${json};
 const STLPCE = [
   ['id', 'ID', r => r.scenar?.id ?? ''],
   ['test', 'Test', r => r.porovnanie ? (r.porovnanie.kalkulacky ? 'všetky poisťovne' : 'vs ' + r.porovnanie.kalkulacka)
+    : r.projekt.startsWith('mobil-') ? r.projekt.replace('mobil-', 'mobil – ').replace('ios', 'iOS').replace('android', 'Android')
     : (r.nazov.match(/ – (vs \\S+)$/)?.[1] ?? r.subor.replace('.spec.js', ''))],
   ['popis', 'Popis', r => r.scenar?.popis ?? r.nazov],
   ['poistovna', 'Cieľová poisťovňa', r => [r.scenar?.poistovna, r.scenar?.produkt].filter(Boolean).join(' – ')],

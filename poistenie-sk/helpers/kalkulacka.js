@@ -134,6 +134,31 @@ function popisChyb(api) {
 }
 
 // -------------------------------------------------------------
+// Dotyk: na mobile (mobil.spec.js) sa namiesto kliknutia myšou ťuká prstom
+// (touch udalosti ako na skutočnom telefóne). Na počítači sa nič nemení.
+// -------------------------------------------------------------
+
+const dotykoveStranky = new WeakSet();
+function zapniDotyk(page) { dotykoveStranky.add(page); }
+const jeDotyk = locator => dotykoveStranky.has(locator.page());
+
+async function stlac(locator) {
+  return jeDotyk(locator) ? locator.tap() : locator.click();
+}
+
+async function zaskrtni(locator) {
+  if (!jeDotyk(locator)) return locator.check();
+  if (!(await locator.isChecked())) await locator.tap();
+  await expect(locator).toBeChecked();
+}
+
+// Na mobile sa do poľa najprv ťukne (otvorí sa klávesnica), potom sa píše
+async function vpis(locator, text) {
+  if (jeDotyk(locator)) await locator.tap();
+  await locator.fill(text);
+}
+
+// -------------------------------------------------------------
 // KROK 1 – vyplnenie formulára
 // -------------------------------------------------------------
 
@@ -145,24 +170,24 @@ async function vyplnKrok1(page, scenar) {
     await page.goto('/cestovne/', { waitUntil: 'domcontentloaded' });
     // Klik niekedy príde skôr, než je stránka pripravená → skúsiť znova
     await expect(async () => {
-      await page.locator('[data-element="travel-element"]').click();
-      await expect(page).toHaveURL(/\/cestovne\/krok1/, { timeout: 3_000 });
-    }).toPass({ timeout: 20_000 });
+      await stlac(page.locator('[data-element="travel-element"]'));
+      await expect(page).toHaveURL(/\/cestovne\/krok1/, { timeout: 5_000 });
+    }).toPass({ timeout: 45_000 }); // na simulovanom mobile (pomalá sieť a procesor) to trvá dlhšie
     await expect(page.locator('app-wizard-step1')).toBeVisible();
   });
 
   await test.step('Kam cestujem', async () => {
     if (scenar.destinacia.zona) {
-      await pole(`Step1.zone.${scenar.destinacia.zona}`).click();
+      await stlac(pole(`Step1.zone.${scenar.destinacia.zona}`));
     } else {
-      await pole('Step1.country').click();
-      await pole(`Step1.country.${scenar.destinacia.krajina}`).click();
+      await stlac(pole('Step1.country'));
+      await stlac(pole(`Step1.country.${scenar.destinacia.krajina}`));
     }
   });
 
   await test.step(`Účel cesty (${scenar.ucel}) a typ poistenia (${scenar.typCesty})`, async () => {
-    await pole(`Step1.purpose.${scenar.ucel}`).click();
-    await pole(`Step1.travelType.${scenar.typCesty}`).click();
+    await stlac(pole(`Step1.purpose.${scenar.ucel}`));
+    await stlac(pole(`Step1.travelType.${scenar.typCesty}`));
   });
 
   await test.step(`Termín: ${termin.odchod}` + (scenar.typCesty === 1 ? ` – ${termin.prichod}` : ''), async () => {
@@ -180,7 +205,7 @@ async function vyplnKrok1(page, scenar) {
   await test.step(`Osoby: ${scenar.veky.length}, veky ${scenar.veky.join(', ')}`, async () => {
     await pole('Step1.peopleCount').selectOption(String(scenar.veky.length));
     for (const [i, vek] of scenar.veky.entries()) {
-      await pole(`Step1.age.${i}`).fill(String(vek));
+      await vpis(pole(`Step1.age.${i}`), String(vek));
     }
   });
 
@@ -188,13 +213,13 @@ async function vyplnKrok1(page, scenar) {
     await test.step('Cestujete ako rodina? → áno', async () => {
       // Prepínač sa ukáže až po zadaní dospelého a dieťaťa; nemá data-test-id
       const rodina = page.locator('app-wizard-step1').getByLabel('Cestujete ako rodina?');
-      await rodina.check();
+      await zaskrtni(rodina);
       await expect(rodina).toBeChecked();
     });
   }
 
   await test.step('Vypočítať ceny', async () => {
-    await pole('Step1.submit').click();
+    await stlac(pole('Step1.submit'));
     const krok2 = page.locator('app-wizard-step2');
     try {
       await expect(krok2).toBeVisible({ timeout: 60_000 });
@@ -266,7 +291,7 @@ async function nacitajCeny(page, api, scenar, odoslanePred = 0) {
   } else {
     await test.step(`${scenar.poistovna} sa nenačítala → „Skúsiť znova“`, async () => {
       const pred = api.odoslane;
-      await page.locator('[data-test-id="Step2.errorBanner.retry"]').click();
+      await stlac(page.locator('[data-test-id="Step2.errorBanner.retry"]'));
       await pockajNaCeny(page, api, pred);
     });
   }
@@ -275,10 +300,10 @@ async function nacitajCeny(page, api, scenar, odoslanePred = 0) {
 // Zapne pripoistenie športov (režim „Vlastné pripoistenia“)
 async function zapniSporty(page, api, scenar) {
   await test.step('Pripoistenie športov', async () => {
-    await page.locator('[data-test-id="Step2.Mode.custom"]').click();
+    await stlac(page.locator('[data-test-id="Step2.Mode.custom"]'));
     api.vymaz();
     const pred = api.odoslane;
-    await page.locator('[data-test-id="Step2.Bonus.sporty"]').check();
+    await zaskrtni(page.locator('[data-test-id="Step2.Bonus.sporty"]'));
     await nacitajCeny(page, api, scenar, pred);
   });
 }
@@ -325,4 +350,6 @@ module.exports = {
   nacitajCeny,
   zapniSporty,
   precitajKarty,
+  zapniDotyk,
+  stlac,
 };

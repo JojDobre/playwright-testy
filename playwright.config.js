@@ -1,5 +1,12 @@
 
-const { defineConfig } = require('@playwright/test');
+const { defineConfig, devices } = require('@playwright/test');
+
+// Telefón „je“ na Slovensku: jazyk, časové pásmo a poloha (Bratislava)
+const MOBIL_LOKALITA = {
+  locale: 'sk-SK',
+  timezoneId: 'Europe/Bratislava',
+  geolocation: { latitude: 48.1486, longitude: 17.1077 },
+};
 
 module.exports = defineConfig({
   timeout: 30000,
@@ -33,7 +40,25 @@ module.exports = defineConfig({
     {
       name: 'poistenie',
       testDir: './poistenie-sk',
+      testIgnore: /mobil\.spec/,
       use: { baseURL: 'https://devnove.poistenie.sk' },
+    },
+
+    // Mobilné testy poistenie.sk (mobil.spec.js) – napodobnený telefón:
+    // skutočný engine prehliadača, rozmer, dotyk, user-agent, jazyk, čas, poloha.
+    // Mobilnú sieť a pomalší procesor zapína helpers/mobil.js.
+    // iOS potrebuje raz:  npx playwright install webkit
+    {
+      name: 'mobil-android',
+      testDir: './poistenie-sk',
+      testMatch: /mobil\.spec/,
+      use: { ...devices['Pixel 7'], browserName: 'chromium', ...MOBIL_LOKALITA, baseURL: 'https://devnove.poistenie.sk' },
+    },
+    {
+      name: 'mobil-ios',
+      testDir: './poistenie-sk',
+      testMatch: /mobil\.spec/,
+      use: { ...devices['iPhone 14'], browserName: 'webkit', ...MOBIL_LOKALITA, baseURL: 'https://devnove.poistenie.sk' },
     },
   ],
 });
