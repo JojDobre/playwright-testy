@@ -2,15 +2,16 @@
 // Simulované prostredie mobilu (pre mobil.spec.js)
 // =============================================================
 //
-// Projekty „mobil-android“ a „mobil-ios“ v playwright.config.js už nastavujú:
+// Projekty „mobil-android“, „mobil-ios“, „tablet-android“ a „tablet-ios“
+// v playwright.config.js už nastavujú:
 //   • prehliadač    Android = Chromium (Chrome), iOS = WebKit (engine Safari)
 //   • zariadenie    rozmer obrazovky, hustota pixelov, user-agent, dotyk (hasTouch),
 //                   mobilné zobrazenie (isMobile), orientácia na výšku
 //   • lokalita      jazyk sk-SK, časové pásmo Europe/Bratislava, poloha Bratislava
 //
 // Tu sa navyše zapne:
-//   • mobilná sieť  (premenná MOBIL_SIET: 4g | 3g | wifi, predvolene 4g)
-//   • pomalší procesor mobilu (MOBIL_CPU, koľkokrát pomalší, predvolene 4×)
+//   • sieť          (premenná MOBIL_SIET: 4g | 3g | wifi; telefón 4g, tablet wifi)
+//   • pomalší procesor (MOBIL_CPU, koľkokrát pomalší; telefón 4×, tablet 2×)
 //   • ťukanie prstom namiesto kliknutí myšou (helpers/kalkulacka.js)
 //
 // Rozdiel Android / iOS: Chromium vie sieť (oneskorenie + rýchlosť) aj procesor
@@ -26,10 +27,14 @@ const SIETE = {
   'wifi': null,
 };
 
-function nastavenie() {
-  const siet = (process.env.MOBIL_SIET || '4g').toLowerCase();
+// Predvolené prostredie podľa zariadenia (prepíše sa premennými MOBIL_SIET / MOBIL_CPU):
+//   telefón – mobilná sieť 4G, procesor 4× pomalší
+//   tablet  – Wi-Fi, procesor 2× pomalší
+function nastavenie(projekt) {
+  const tablet = projekt.startsWith('tablet-');
+  const siet = (process.env.MOBIL_SIET || (tablet ? 'wifi' : '4g')).toLowerCase();
   if (!(siet in SIETE)) throw new Error(`MOBIL_SIET=${siet} nepoznám – použi 4g, 3g alebo wifi`);
-  const cpu = Number(process.env.MOBIL_CPU || 4);
+  const cpu = Number(process.env.MOBIL_CPU || (tablet ? 2 : 4));
   return { siet: SIETE[siet], cpu: cpu > 1 ? cpu : 1 };
 }
 
@@ -37,7 +42,7 @@ function nastavenie() {
 const bajty = mbit => Math.round((mbit * 1024 * 1024) / 8);
 
 async function nastavProstredie(page, testInfo) {
-  const { siet, cpu } = nastavenie();
+  const { siet, cpu } = nastavenie(testInfo.project.name);
   const prehliadac = page.context().browser()?.browserType().name();
   const popis = [];
 

@@ -2,8 +2,9 @@
 // Poistenie.sk na MOBILE – Android (Chrome) a iOS (Safari)
 // =============================================================
 //
-// Beží v projektoch „mobil-android“ (Pixel 7, Chrome) a „mobil-ios“
-// (iPhone 14, Safari/WebKit) – viď playwright.config.js.
+// Beží v projektoch (viď playwright.config.js):
+//   mobil-android   Pixel 7, Chrome        tablet-android  Galaxy Tab S9, Chrome
+//   mobil-ios       iPhone 14, Safari      tablet-ios      iPad (7. gen.), Safari
 // Simulované prostredie (sieť, procesor, dotyk, jazyk, čas) – helpers/mobil.js.
 //
 // Pre každý TOP 20 scenár:
@@ -18,6 +19,7 @@
 // Spustenie:  npm run test:mobil        (UI: npm run test:mobil:ui)
 //   len Android:  npx playwright test --project=mobil-android
 //   len iOS:      npx playwright test --project=mobil-ios
+//   tablety:      npm run test:tablet
 //   iná sieť:     $env:MOBIL_SIET="3g"; npx playwright test --project=mobil-android
 
 const { test, expect } = require('@playwright/test');
@@ -60,7 +62,7 @@ test.describe('Poistenie.sk – mobil', () => {
 
       await test.step('Krok 1 – vstupné údaje', () => k.vyplnKrok1(page, scenar));
       await test.step('Krok 1 – nič nevytŕča z obrazovky', async () => {
-        expect.soft(await pretekanie(page), 'Krok 1 na mobile').toBeNull();
+        expect.soft(await pretekanie(page), `Krok 1 (${testInfo.project.name})`).toBeNull();
       });
 
       await test.step('Krok 2 – načítanie ponúk', async () => {
@@ -68,7 +70,7 @@ test.describe('Poistenie.sk – mobil', () => {
         await k.nacitajCeny(page, api, scenar);
         const sekundy = (Date.now() - start) / 1000;
         testInfo.annotations.push({ type: sekundy > POMALE_NACITANIE_S ? 'varovanie' : 'poznámka',
-          description: `Načítanie všetkých ponúk na mobile: ${sekundy.toFixed(1)} s` });
+          description: `Načítanie všetkých ponúk (${testInfo.project.name}): ${sekundy.toFixed(1)} s` });
         if (scenar.sport) await k.zapniSporty(page, api, scenar);
       });
       if (api.chyby.size || api.konzola.length) {
@@ -76,12 +78,12 @@ test.describe('Poistenie.sk – mobil', () => {
       }
 
       await test.step('Krok 2 – nič nevytŕča z obrazovky', async () => {
-        expect.soft(await pretekanie(page), 'Krok 2 na mobile').toBeNull();
+        expect.soft(await pretekanie(page), `Krok 2 (${testInfo.project.name})`).toBeNull();
       });
 
       const karty = await test.step('Krok 2 – karty poisťovní', async () => {
         const zoznam = await k.precitajKarty(page);
-        expect.soft(zoznam.length, `Na mobile sa nezobrazila žiadna ponuka.\n${k.popisChyb(api)}`).toBeGreaterThan(0);
+        expect.soft(zoznam.length, `Na zariadení (${testInfo.project.name}) sa nezobrazila žiadna ponuka.\n${k.popisChyb(api)}`).toBeGreaterThan(0);
 
         for (const karta of zoznam) {
           const a = api.ceny.get(`${karta.produktId}|${karta.opakovaneCesty ? 2 : scenar.typCesty}`);
@@ -90,7 +92,7 @@ test.describe('Poistenie.sk – mobil', () => {
 
           // Každý krok má vlastný časový limit – neviditeľná karta je chyba, nie zaseknutý test
           const viditelna = await el.scrollIntoViewIfNeeded({ timeout: 10_000 }).then(() => true, () => false);
-          expect.soft(viditelna, `${nazov}: karta je na mobile viditeľná`).toBe(true);
+          expect.soft(viditelna, `${nazov}: karta je viditeľná`).toBe(true);
           if (!viditelna) continue;
 
           const box = await el.boundingBox();

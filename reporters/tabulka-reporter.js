@@ -202,7 +202,7 @@ const DATA = ${json};
 const STLPCE = [
   ['id', 'ID', r => r.scenar?.id ?? ''],
   ['test', 'Test', r => r.porovnanie ? (r.porovnanie.kalkulacky ? 'všetky poisťovne' : 'vs ' + r.porovnanie.kalkulacka)
-    : r.projekt.startsWith('mobil-') ? r.projekt.replace('mobil-', 'mobil – ').replace('ios', 'iOS').replace('android', 'Android')
+    : /^(mobil|tablet)-/.test(r.projekt) ? r.projekt.replace('-', ' – ').replace('ios', 'iOS').replace('android', 'Android')
     : (r.nazov.match(/ – (vs \\S+)$/)?.[1] ?? r.subor.replace('.spec.js', ''))],
   ['popis', 'Popis', r => r.scenar?.popis ?? r.nazov],
   ['poistovna', 'Cieľová poisťovňa', r => [r.scenar?.poistovna, r.scenar?.produkt].filter(Boolean).join(' – ')],

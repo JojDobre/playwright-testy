@@ -60,5 +60,19 @@ module.exports = defineConfig({
       testMatch: /mobil\.spec/,
       use: { ...devices['iPhone 14'], browserName: 'webkit', ...MOBIL_LOKALITA, baseURL: 'https://devnove.poistenie.sk' },
     },
+
+    // Tablety – rovnaký test (mobil.spec.js), predvolene Wi-Fi a menej spomalený procesor
+    {
+      name: 'tablet-android',
+      testDir: './poistenie-sk',
+      testMatch: /mobil\.spec/,
+      use: { ...devices['Galaxy Tab S9'], browserName: 'chromium', ...MOBIL_LOKALITA, baseURL: 'https://devnove.poistenie.sk' },
+    },
+    {
+      name: 'tablet-ios',
+      testDir: './poistenie-sk',
+      testMatch: /mobil\.spec/,
+      use: { ...devices['iPad (gen 7)'], browserName: 'webkit', ...MOBIL_LOKALITA, baseURL: 'https://devnove.poistenie.sk' },
+    },
   ],
 });
