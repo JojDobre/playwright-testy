@@ -2,6 +2,14 @@
 const { defineConfig, devices } = require('@playwright/test');
 
 // Telefón „je“ na Slovensku: jazyk, časové pásmo a poloha (Bratislava)
+// PC testy v rôznych prehliadačoch (prehliadace.spec.js) – bežné okno 1920×1080
+const PC = {
+  viewport: { width: 1920, height: 1080 },
+  locale: 'sk-SK',
+  timezoneId: 'Europe/Bratislava',
+  baseURL: 'https://devnove.poistenie.sk',
+};
+
 const MOBIL_LOKALITA = {
   locale: 'sk-SK',
   timezoneId: 'Europe/Bratislava',
@@ -40,7 +48,7 @@ module.exports = defineConfig({
     {
       name: 'poistenie',
       testDir: './poistenie-sk',
-      testIgnore: /mobil\.spec|komplex-test-mobile/,
+      testIgnore: /mobil\.spec|komplex-test-mobile|prehliadace\.spec/,
       use: { baseURL: 'https://devnove.poistenie.sk' },
     },
 
@@ -88,6 +96,34 @@ module.exports = defineConfig({
       testDir: './poistenie-sk',
       testMatch: /komplex-test-mobile/,
       use: { browserName: 'webkit', baseURL: 'https://devnove.poistenie.sk' },
+    },
+
+    // PC v rôznych prehliadačoch (prehliadace.spec.js) – TOP 20, bez porovnania cien
+    // Firefox a Safari (WebKit) treba raz:  npx playwright install firefox webkit
+    // Edge sa nesťahuje – použije sa Edge nainštalovaný vo Windows
+    {
+      name: 'pc-chrome',
+      testDir: './poistenie-sk',
+      testMatch: /prehliadace\.spec/,
+      use: { ...devices['Desktop Chrome'], browserName: 'chromium', ...PC },
+    },
+    {
+      name: 'pc-firefox',
+      testDir: './poistenie-sk',
+      testMatch: /prehliadace\.spec/,
+      use: { ...devices['Desktop Firefox'], browserName: 'firefox', ...PC },
+    },
+    {
+      name: 'pc-safari',
+      testDir: './poistenie-sk',
+      testMatch: /prehliadace\.spec/,
+      use: { ...devices['Desktop Safari'], browserName: 'webkit', ...PC },
+    },
+    {
+      name: 'pc-edge',
+      testDir: './poistenie-sk',
+      testMatch: /prehliadace\.spec/,
+      use: { ...devices['Desktop Edge'], browserName: 'chromium', channel: 'msedge', ...PC },
     },
   ],
 });

@@ -203,6 +203,7 @@ const STLPCE = [
   ['id', 'ID', r => r.scenar?.id ?? ''],
   ['test', 'Test', r => r.porovnanie ? (r.porovnanie.kalkulacky ? 'všetky poisťovne' : 'vs ' + r.porovnanie.kalkulacka)
     : /^komplex-/.test(r.projekt) ? 'komplex ' + (r.projekt.endsWith('ios') ? 'iOS' : 'Android') + ' – ' + r.nazov.split(' – ').at(-1)
+    : /^pc-/.test(r.projekt) ? 'PC – ' + ({ chrome: 'Chrome', firefox: 'Firefox', safari: 'Safari', edge: 'Edge' }[r.projekt.slice(3)] ?? r.projekt.slice(3))
     : /^(mobil|tablet)-/.test(r.projekt) ? r.projekt.replace('-', ' – ').replace('ios', 'iOS').replace('android', 'Android')
     : (r.nazov.match(/ – (vs \\S+)$/)?.[1] ?? r.subor.replace('.spec.js', ''))],
   ['popis', 'Popis', r => r.scenar?.popis ?? r.nazov],
