@@ -24,6 +24,8 @@ const UCEL = { 1: 'Turistika', 2: 'Pracovná nemanuálna', 4: 'Pracovná manuál
 const VYSLEDOK = {
   passed: 'Prešiel', failed: 'Neprešiel', timedOut: 'Neprešiel (čas)',
   skipped: 'Preskočený', interrupted: 'Prerušený',
+  // test.fail() – známa chyba webu
+  znamaChyba: 'Známa chyba', opravene: 'Opravené? (známa chyba prešla)',
 };
 
 const bezFarieb = text => String(text ?? '').replace(/\x1b\[[0-9;]*m/g, '');
@@ -80,11 +82,17 @@ class TabulkaReporter {
       subor: path.basename(test.location.file),
       nazov: test.title,
       projekt: test.parent.project()?.name ?? '',
-      vysledok: result.status,
+      // test.fail(): padol = očakávane (známa chyba), prešiel = chyba je asi opravená
+      vysledok: test.expectedStatus === 'failed'
+        ? (result.status === 'failed' ? 'znamaChyba' : result.status === 'passed' ? 'opravene' : result.status)
+        : result.status,
       trvanie: result.duration,
       scenar,
       chyby,
-      dovod: result.status === 'skipped' ? dovodPreskocenia.join('; ') : kratkyDovod(chyby),
+      dovod: result.status === 'skipped' ? dovodPreskocenia.join('; ')
+        : test.expectedStatus === 'failed' && result.status === 'passed'
+          ? 'Známa chyba sa už neprejavuje – over a vymaž ju zo ZNAME_CHYBY'
+          : kratkyDovod(chyby),
       varovania: [...new Set(anotacie.filter(a => a.type === 'varovanie').map(a => a.description))],
       poznamky: [...new Set(anotacie.filter(a => a.type === 'poznámka').map(a => a.description))],
       cena: [...new Set(anotacie.filter(a => a.type === 'cena').map(a => a.description))].join('; '),
@@ -166,6 +174,8 @@ function html(data) {
   tr.passed td.vysledok { background: #c6efce; color: #006100; }
   tr.failed td.vysledok, tr.timedOut td.vysledok, tr.interrupted td.vysledok { background: #ffc7ce; color: #9c0006; }
   tr.skipped td.vysledok { background: #ededed; color: #555; }
+  tr.znamaChyba td.vysledok { background: #ffeb9c; color: #9c5700; }
+  tr.opravene td.vysledok { background: #ffc7ce; color: #9c0006; font-weight: bold; }
   tr.failed, tr.timedOut { background: #fff5f6; }
   tr.riadok:hover { background: #e8f1fb; cursor: pointer; }
   td.dovod { max-width: 520px; white-space: pre-wrap; }
@@ -188,7 +198,8 @@ function html(data) {
 <div class="nastroje">
   <label>Výsledok: <select id="filtrVysledok">
     <option value="">všetky</option><option value="passed">prešli</option>
-    <option value="neprešli">neprešli</option><option value="skipped">preskočené</option>
+    <option value="neprešli">neprešli</option><option value="znamaChyba">známe chyby</option>
+    <option value="skipped">preskočené</option>
   </select></label>
   <label>Test: <select id="filtrSubor"><option value="">všetky</option></select></label>
   <label>Hľadať: <input id="hladat" placeholder="ID, krajina, poisťovňa, chyba…" size="34"></label>
@@ -244,7 +255,7 @@ const pocet = s => DATA.riadky.filter(r => s.includes(r.vysledok)).length;
 document.getElementById('suhrn').innerHTML =
   '<span>Spustené: ' + esc(DATA.zaciatok) + '</span><span>Trvanie: ' + Math.floor(DATA.trvanie / 60) + ' min ' + DATA.trvanie % 60 + ' s</span>' +
   '<span>Spolu: ' + DATA.riadky.length + '</span><span>✔ Prešli: ' + pocet(['passed']) + '</span>' +
-  '<span>✘ Neprešli: ' + pocet(['failed', 'timedOut', 'interrupted']) + '</span><span>⏭ Preskočené: ' + pocet(['skipped']) + '</span>';
+  '<span>✘ Neprešli: ' + pocet(['failed', 'timedOut', 'interrupted', 'opravene']) + '</span><span>⚠ Známe chyby: ' + pocet(['znamaChyba']) + '</span><span>⏭ Preskočené: ' + pocet(['skipped']) + '</span>';
 
 // Filter podľa súboru testov
 const subory = [...new Set(DATA.riadky.map(r => r.subor))];
@@ -292,7 +303,7 @@ function vykresli() {
   const fs = document.getElementById('filtrSubor').value;
   const q = document.getElementById('hladat').value.toLowerCase();
   let riadky = DATA.riadky.filter(r =>
-    (!fv || (fv === 'neprešli' ? ['failed', 'timedOut', 'interrupted'].includes(r.vysledok) : r.vysledok === fv)) &&
+    (!fv || (fv === 'neprešli' ? ['failed', 'timedOut', 'interrupted', 'opravene'].includes(r.vysledok) : r.vysledok === fv)) &&
     (!fs || r.subor === fs) &&
     (!q || (STLPCE.map(s => s[2](r)).join(' ') + ' ' + r.chyby.join(' ')).toLowerCase().includes(q)));
 

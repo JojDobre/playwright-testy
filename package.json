@@ -24,6 +24,8 @@
     "test:komplex:ui": "playwright test --project=komplex-android --project=komplex-ios --ui",
     "test:prehliadace": "playwright test --project=pc-chrome --project=pc-firefox --project=pc-safari --project=pc-edge",
     "test:prehliadace:ui": "playwright test --project=pc-chrome --project=pc-firefox --project=pc-safari --project=pc-edge --ui",
+    "test:validacia": "playwright test --project=poistenie validacia",
+    "test:validacia:ui": "playwright test --project=poistenie validacia --ui",
     "test:cvicne": "playwright test --project=cvicne"
   },
   "keywords": [],

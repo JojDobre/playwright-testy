@@ -198,10 +198,8 @@ async function vpisDatum(locator, text) {
 // KROK 1 – vyplnenie formulára
 // -------------------------------------------------------------
 
-async function vyplnKrok1(page, scenar) {
-  const pole = id => page.locator(`[data-test-id="${id}"]`);
-  const termin = terminCesty(scenar.dni);
-
+// Otvorí kalkulačku na poistenie.sk a počká na krok 1
+async function otvorKalkulacku(page) {
   await test.step('Otvorenie kalkulačky', async () => {
     await page.goto('/cestovne/', { waitUntil: 'domcontentloaded' });
     // Klik niekedy príde skôr, než je stránka pripravená → skúsiť znova
@@ -214,6 +212,13 @@ async function vyplnKrok1(page, scenar) {
     }).toPass({ timeout: 60_000 }); // na simulovanom mobile (pomalá sieť a procesor) to trvá dlhšie
     await expect(page.locator('app-wizard-step1')).toBeVisible();
   });
+}
+
+async function vyplnKrok1(page, scenar) {
+  const pole = id => page.locator(`[data-test-id="${id}"]`);
+  const termin = terminCesty(scenar.dni);
+
+  await otvorKalkulacku(page);
 
   await test.step('Kam cestujem', async () => {
     if (scenar.destinacia.zona) {
@@ -385,6 +390,7 @@ module.exports = {
   terminCesty,
   sledujApi,
   popisChyb,
+  otvorKalkulacku,
   vyplnKrok1,
   nacitajCeny,
   zapniSporty,
