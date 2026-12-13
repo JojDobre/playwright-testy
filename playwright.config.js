@@ -30,9 +30,13 @@ module.exports = defineConfig({
   // Koľko testov beží naraz (každý vo vlastnom prehliadači)
   workers: 4,
 
+  // Na GitHube (CI) sa padnutý test raz zopakuje – výpadok siete nemá zafarbiť celý beh
+  retries: process.env.CI ? 1 : 0,
+
   use: {
     browserName: 'chromium',
-    headless: false,
+    // Lokálne vidno okno prehliadača; na GitHube (CI) okno nie je → headless
+    headless: !!process.env.CI,
     screenshot: 'only-on-failure',
     trace: 'on-first-retry',
   },

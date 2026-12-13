@@ -5,6 +5,7 @@
 2. **Sedia ceny?** – porovnanie s kalkulačkami poisťovní a s porovnávačom netfinancie.sk.
 3. **Funguje web na mobiloch a tabletoch?** – Android aj iOS, simulovaná sieť/procesor, dotyk, malé obrazovky, otočenie, klávesnica, systémové nastavenia.
 4. **Funguje web v rôznych prehliadačoch na PC?** – Chrome, Firefox, Safari, Edge.
+5. **Odmietne formulár zlé údaje?** – validácia kroku 1 (vek, dátumy, osoby, kontakt).
 
 Testuje sa dev web **https://devnove.poistenie.sk/cestovne/**.
 
@@ -13,7 +14,7 @@ Testuje sa dev web **https://devnove.poistenie.sk/cestovne/**.
 ## Projekty (`playwright.config.js`)
 | Projekt | Čo spúšťa | Prehliadač / zariadenie |
 |---|---|---|
-| `poistenie` | desktopové testy v `poistenie-sk/` (okrem mobilných a prehliadačových) | Chrome |
+| `poistenie` | desktopové testy v `poistenie-sk/` (okrem mobilných a prehliadačových), vrátane validácie | Chrome |
 | `pc-chrome` / `pc-firefox` / `pc-safari` / `pc-edge` | `prehliadace.spec.js` | Chrome / Firefox / Safari (WebKit) / Edge, okno 1920×1080 |
 | `mobil-android` / `mobil-ios` | `mobil.spec.js` | Pixel 7 (Chrome) / iPhone 14 (Safari) |
 | `tablet-android` / `tablet-ios` | `mobil.spec.js` | Galaxy Tab S9 / iPad 7. gen. |
@@ -39,6 +40,15 @@ Pre každý scenár zoberie **všetky poisťovne**, ktoré sa na poistenie.sk zo
 - **Union**: porovnávajú sa liečebné náklady pri krytí 250 000 € / 1 000 000 € / skutočné náklady – test na karte poistenie.sk prepne krytie a potom ho vráti. Predvolené 100 000 € Union na webe nemá → „web nemá“. Celoročné Union sa preskakuje (web pýta e-mail a telefón).
 - **AXA** – len s netfinancie.
 - Keď jedna kalkulačka zlyhá (napr. captcha), test nespadne celý – ostatné sa porovnajú ďalej.
+
+### `validacia.spec.js` – validácia formulára v kroku 1
+31 testov, beží rýchlo (~1 min), ceny nenačítava:
+- **zlé údaje → ostane v kroku 1** a pri *správnom* poli je *správna* hláška: prázdny vek, vek pod 18 / nad 99, písmená vo veku, prázdny/neexistujúci/textový dátum, odchod včera (aj celoročné), príchod pred odchodom, 3 osoby s chýbajúcim vekom, „Výber krajiny“ bez krajiny
+- **hraničné platné údaje → prejdú do kroku 2**: vek 18 a 99, dospelý + bábätko (0), 8 osôb, odchod dnes, jednodňová cesta, celoročné od dnes
+- **správanie**: oprava chyby skryje hlášku, do veku sa nedajú písať písmená, počet osôb = počet políčok pre vek, celoročné skryje „Príchod“, platný e-mail/telefón bez hlášky (kontakt sa **neodosiela**)
+- **známe chyby** (`ZNAME_CHYBY` v súbore, označené `test.fail`): neplatný e-mail / telefón ukáže hlášku, ale formulár aj tak pustí do kroku 2; odchod o 2 roky a cesta na 400 dní – krok 1 ich prijme a krok 2 ukáže len všeobecné „Niektoré ponuky sa nepodarilo načítať“.
+
+**Ako fungujú známe chyby:** v reporte sú **oranžové „Známa chyba“** (nie červené). Keď vývojári chybu opravia, test bude **červený „Opravené?“** → over to a riadok zo `ZNAME_CHYBY` vymaž. Červená tak znamená vždy niečo nové.
 
 ### `prehliadace.spec.js` – TOP 20 na PC v rôznych prehliadačoch
 Chrome, Firefox, Safari (WebKit – na Windows najbližšie k Safari) a Edge (použije Edge nainštalovaný vo Windows). Pre každý scenár:
@@ -85,7 +95,7 @@ Predvolene 5 scenárov (TOP-001, 002, 004, 011, 014), s `KOMPLEX_SCENARE=top20` 
 - Samotný Excel sa do repozitára **nenahráva** (repozitár je verejný).
 
 ## Report (`reporters/tabulka-reporter.js`)
-Prehľadná HTML tabuľka (`tabulka-report/index.html`) – scenár, poisťovňa, ceny, zhoda, varovania, poznámky; dá sa stiahnuť ako CSV. Stĺpec „Test“ ukazuje zariadenie/prehliadač, napr. „PC – Firefox“, „mobil – Android“, „komplex iOS – malý telefón“. Odkaz vedie aj na podrobný Playwright report.
+Prehľadná HTML tabuľka (`tabulka-report/index.html`) – scenár, poisťovňa, ceny, zhoda, varovania, poznámky; výsledky zelená / červená / oranžová (známa chyba); dá sa stiahnuť ako CSV. Stĺpec „Test“ ukazuje zariadenie/prehliadač, napr. „PC – Firefox“, „mobil – Android“, „komplex iOS – malý telefón“. Odkaz vedie aj na podrobný Playwright report.
 
 ---
 
@@ -95,6 +105,7 @@ Prehľadná HTML tabuľka (`tabulka-report/index.html`) – scenár, poisťovňa
 | desktop testy (UI) | `npm run test:poistenie:ui` |
 | porovnanie s cieľovou kalkulačkou | `npm run test:porovnanie:ui` |
 | porovnanie so všetkými | `npm run test:vsetky:ui` |
+| validácia formulára | `npm run test:validacia:ui` |
 | prehliadače na PC | `npm run test:prehliadace:ui` |
 | jeden prehliadač | `npx playwright test --project=pc-firefox` |
 | mobily | `npm run test:mobil:ui` |
@@ -110,10 +121,23 @@ Firefox a Safari (WebKit) treba raz nainštalovať: `npx playwright install fire
 
 ---
 
+## Automatické testy na GitHube
+Súbor `.github/workflows/testy.yml`. Beží na serveroch GitHubu (Linux, bez okna prehliadača).
+
+- **Každú noc** (~2:17 / 3:17 v Bratislave) sa spustí **validácia + TOP 20**.
+- **Ručne**: na GitHube záložka **Actions** → vľavo **Testy poistenie.sk** → vpravo **Run workflow** → vyber sadu (`nocne`, `validacia`, `top20`, `prehliadace`, `zariadenia`, `komplex`) → **Run workflow**.
+- **Výsledok**: klikni na beh → dole **Artifacts** → `tabulka-report-…` (zip) → rozbaľ → `tabulka-report/index.html`.
+- Zlyhaný beh = červený krížik a GitHub pošle e-mail (nastavenie: profil → Settings → Notifications → Actions).
+- Na GitHube sa padnutý test raz zopakuje (`retries`), lokálne nie.
+- **Európska** a weby poisťovní (porovnania) môžu GitHub blokovať rovnako ako cloud → porovnania cien spúšťaj lokálne.
+- Repozitár je **verejný** → výsledky behov a reporty môže vidieť ktokoľvek. Nedávaj do testov heslá ani interné údaje.
+- Nočný beh vypneš: Actions → Testy poistenie.sk → `···` → **Disable workflow**.
+
 ## Známe pády (nie sú chybou testov)
 - **TOP-017** – Groupama sa na poistenie.sk nezobrazí (padá na PC vo všetkých prehliadačoch, na mobile aj tablete).
 - **Komplex – pretekanie do strany**: skryté tooltipy pri výhodách balíčka (`button.calculation-result-benefit::before`) robia stránku na úzkych obrazovkách / pri väčšom písme o 3–24 px širšiu ako obrazovka → dá sa ňou ťahať do strán. Chyba webu.
 - **AXA cez netfinancie**: TOP-014 a EXT-071 (poistenie.sk AXA neukáže), EXT-077 (netfinancie nemá REFERENCE), EXT-086 (poistenie.sk drahšie).
+- **Validácia** – 4 známe chyby (oranžové): neplatný e-mail/telefón prejde ďalej, odchod o 2 roky a cesta 400 dní skončia všeobecnou chybou.
 - **Rodinný príznak** – poistenie.sk pri ňom neukáže ponuky (chyba webu).
 - **Varovania CORS** pri celoročných cestách (produkty 63–65, 136–138) – API vracia chybu, web to ustojí; zapisuje sa ako varovanie.
 - **Európska** z cloudu – blokovaná WAF; spúšťať lokálne.

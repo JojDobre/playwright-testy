@@ -1,0 +1,73 @@
+# =============================================================
+# Automatické testy poistenie.sk na GitHube (GitHub Actions)
+# =============================================================
+# Spúšťa sa:
+#   • každú noc (validácia + TOP 20) – viď „schedule“
+#   • ručne: záložka Actions → „Testy poistenie.sk“ → Run workflow → vybrať sadu
+# Výsledok: v behu dole „Artifacts“ → tabulka-report (otvor index.html)
+# Návod: info.md, časť „Automatické testy na GitHube“.
+
+name: Testy poistenie.sk
+
+on:
+  schedule:
+    - cron: '17 1 * * *'   # každý deň o 1:17 UTC (2:17 / 3:17 v Bratislave)
+  workflow_dispatch:
+    inputs:
+      sada:
+        description: 'Ktoré testy spustiť'
+        type: choice
+        default: nocne
+        options:
+          - nocne         # validácia + TOP 20
+          - validacia
+          - top20
+          - prehliadace   # PC: Chrome, Firefox, Safari, Edge
+          - zariadenia    # mobily + tablety
+          - komplex       # KomplexTestMobile
+
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SADA: ${{ inputs.sada || 'nocne' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Inštalácia
+        run: npm ci
+
+      - name: Inštalácia prehliadačov
+        run: |
+          case "$SADA" in
+            prehliadace) npx playwright install --with-deps chromium firefox webkit msedge ;;
+            zariadenia|komplex) npx playwright install --with-deps chromium webkit ;;
+            *) npx playwright install --with-deps chromium ;;
+          esac
+
+      - name: Testy (${{ env.SADA }})
+        run: |
+          case "$SADA" in
+            nocne)       npx playwright test --project=poistenie validacia kalkulacka-scenare -g "validácia|Validácia|TOP-" ;;
+            validacia)   npx playwright test --project=poistenie validacia ;;
+            top20)       npx playwright test --project=poistenie kalkulacka-scenare -g "TOP-" ;;
+            prehliadace) npm run test:prehliadace ;;
+            zariadenia)  npm run test:zariadenia ;;
+            komplex)     npm run test:komplex ;;
+          esac
+
+      - name: Uloženie reportov
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabulka-report-${{ env.SADA }}
+          path: |
+            tabulka-report/
+            playwright-report/
+          retention-days: 14
