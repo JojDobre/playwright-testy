@@ -20,6 +20,8 @@
     "test:tablet": "playwright test --project=tablet-android --project=tablet-ios",
     "test:tablet:ui": "playwright test --project=tablet-android --project=tablet-ios --ui",
     "test:zariadenia": "playwright test --project=mobil-android --project=mobil-ios --project=tablet-android --project=tablet-ios",
+    "test:komplex": "playwright test --project=komplex-android --project=komplex-ios",
+    "test:komplex:ui": "playwright test --project=komplex-android --project=komplex-ios --ui",
     "test:cvicne": "playwright test --project=cvicne"
   },
   "keywords": [],
