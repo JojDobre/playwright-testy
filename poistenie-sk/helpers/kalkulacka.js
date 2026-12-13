@@ -152,10 +152,46 @@ async function zaskrtni(locator) {
   await expect(locator).toBeChecked();
 }
 
+// Skutočná klávesnica (KomplexTestMobile): po ťuknutí do poľa sa vysunie
+// klávesnica – viditeľná časť stránky sa zmenší o jej výšku, pole musí ostať
+// nad klávesnicou a text sa píše po znakoch ako človek.
+const klavesnice = new WeakMap(); // page → { vyska (podiel obrazovky), oneskorenie (ms medzi znakmi) }
+function zapniKlavesnicu(page, { vyska = 0.4, oneskorenie = 80 } = {}) {
+  klavesnice.set(page, { vyska, oneskorenie });
+}
+
+async function pisNaKlavesnici(locator, text, kl, { potvrd = false } = {}) {
+  const page = locator.page();
+  const plna = page.viewportSize();
+  const nadKlavesnicou = Math.round(plna.height * (1 - kl.vyska));
+  await locator.tap();
+  await page.setViewportSize({ width: plna.width, height: nadKlavesnicou }); // klávesnica sa vysunula
+  try {
+    await locator.scrollIntoViewIfNeeded();
+    const box = await locator.boundingBox();
+    expect.soft(box && box.y >= 0 && box.y + box.height <= nadKlavesnicou,
+      `Pole ${await locator.getAttribute('data-test-id') ?? ''} je pri písaní skryté pod klávesnicou`).toBe(true);
+    await locator.fill('');
+    await locator.pressSequentially(text, { delay: kl.oneskorenie });
+    // Dátum: kláves „Hotovo“ (Enter) zavrie kalendár, ktorý sa po ťuknutí otvoril
+    if (potvrd) await locator.press('Enter');
+  } finally {
+    await page.setViewportSize(plna); // klávesnica sa zasunula
+  }
+}
+
 // Na mobile sa do poľa najprv ťukne (otvorí sa klávesnica), potom sa píše
 async function vpis(locator, text) {
+  const kl = klavesnice.get(locator.page());
+  if (kl) return pisNaKlavesnici(locator, text, kl);
   if (jeDotyk(locator)) await locator.tap();
   await locator.fill(text);
+}
+
+// Dátum: s klávesnicou po znakoch, inak priamo (ťuknutie by otvorilo kalendár)
+async function vpisDatum(locator, text) {
+  const kl = klavesnice.get(locator.page());
+  return kl ? pisNaKlavesnici(locator, text, kl, { potvrd: true }) : locator.fill(text);
 }
 
 // -------------------------------------------------------------
@@ -170,9 +206,12 @@ async function vyplnKrok1(page, scenar) {
     await page.goto('/cestovne/', { waitUntil: 'domcontentloaded' });
     // Klik niekedy príde skôr, než je stránka pripravená → skúsiť znova
     await expect(async () => {
+      // Cookie lišta – na malej obrazovke (napr. telefón na šírku) prekryje celú stránku
+      const cookies = page.locator('#cookies-eu-accept');
+      if (await cookies.isVisible()) await stlac(cookies);
       await stlac(page.locator('[data-element="travel-element"]'));
       await expect(page).toHaveURL(/\/cestovne\/krok1/, { timeout: 5_000 });
-    }).toPass({ timeout: 45_000 }); // na simulovanom mobile (pomalá sieť a procesor) to trvá dlhšie
+    }).toPass({ timeout: 60_000 }); // na simulovanom mobile (pomalá sieť a procesor) to trvá dlhšie
     await expect(page.locator('app-wizard-step1')).toBeVisible();
   });
 
@@ -191,9 +230,9 @@ async function vyplnKrok1(page, scenar) {
   });
 
   await test.step(`Termín: ${termin.odchod}` + (scenar.typCesty === 1 ? ` – ${termin.prichod}` : ''), async () => {
-    await pole('Step1.start').fill(termin.odchod);
+    await vpisDatum(pole('Step1.start'), termin.odchod);
     if (scenar.typCesty === 1) {
-      await pole('Step1.end').fill(termin.prichod);
+      await vpisDatum(pole('Step1.end'), termin.prichod);
       await pole('Step1.end').press('Tab');
       await expect(pole('Step1.end')).toHaveValue(termin.prichod);
     } else {
@@ -351,5 +390,6 @@ module.exports = {
   zapniSporty,
   precitajKarty,
   zapniDotyk,
+  zapniKlavesnicu,
   stlac,
 };

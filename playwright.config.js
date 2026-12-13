@@ -40,7 +40,7 @@ module.exports = defineConfig({
     {
       name: 'poistenie',
       testDir: './poistenie-sk',
-      testIgnore: /mobil\.spec/,
+      testIgnore: /mobil\.spec|komplex-test-mobile/,
       use: { baseURL: 'https://devnove.poistenie.sk' },
     },
 
@@ -73,6 +73,21 @@ module.exports = defineConfig({
       testDir: './poistenie-sk',
       testMatch: /mobil\.spec/,
       use: { ...devices['iPad (gen 7)'], browserName: 'webkit', ...MOBIL_LOKALITA, baseURL: 'https://devnove.poistenie.sk' },
+    },
+
+    // KomplexTestMobile (komplex-test-mobile.spec.js): malý telefón, otočenie,
+    // systémové nastavenia, skutočná klávesnica – zariadenie si vyberá test sám
+    {
+      name: 'komplex-android',
+      testDir: './poistenie-sk',
+      testMatch: /komplex-test-mobile/,
+      use: { browserName: 'chromium', baseURL: 'https://devnove.poistenie.sk' },
+    },
+    {
+      name: 'komplex-ios',
+      testDir: './poistenie-sk',
+      testMatch: /komplex-test-mobile/,
+      use: { browserName: 'webkit', baseURL: 'https://devnove.poistenie.sk' },
     },
   ],
 });
