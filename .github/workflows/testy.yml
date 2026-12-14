@@ -5,7 +5,7 @@
 #   • každú noc z nedele na pondelok (sada „tyzdenne“) – viď „schedule“
 #   • ručne: záložka Actions → „Testy poistenie.sk“ → Run workflow → vybrať sadu
 #
-# Týždenná sada = 4 samostatné behy naraz (každý má vlastný report):
+# Týždenná sada = 4 samostatné behy po sebe (každý má vlastný report, spolu ~45 min):
 #   kalkulacka   kalkulacka-scenare, TOP 20          + porovnanie s cenníkom
 #   prehliadace  PC: Chrome, Firefox, Safari, Edge   + porovnanie s cenníkom
 #   mobil        telefón Android + iOS, TOP 20       + porovnanie s cenníkom
@@ -60,6 +60,9 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false   # pád jednej sady nezastaví ostatné
+      # Sady idú po jednej: 4 naraz (~16 prehliadačov) preťažili dev server –
+      # Európska vracala HTTP 503 a karty sa nezobrazili
+      max-parallel: 1
       matrix:
         sada: ${{ fromJSON(needs.plan.outputs.sady) }}
     name: ${{ matrix.sada }}

@@ -186,7 +186,7 @@ Firefox a Safari (WebKit) treba raz nainštalovať: `npx playwright install fire
 ## Automatické testy na GitHube
 Súbor `.github/workflows/testy.yml`. Beží na serveroch GitHubu (Linux, bez okna prehliadača).
 
-- **Každý pondelok v noci** (~1:17 v zime / 2:17 v lete) sa spustí sada **`tyzdenne`** = 4 behy naraz, každý s vlastným reportom:
+- **Každý pondelok v noci** (~1:17 v zime / 2:17 v lete) sa spustí sada **`tyzdenne`** = 4 behy po sebe (spolu ~45 min; naraz preťažovali dev server), každý s vlastným reportom:
   - `kalkulacka` – kalkulacka-scenare TOP 20 + cenník
   - `prehliadace` – PC Chrome, Firefox, Safari, Edge (TOP 20) + cenník
   - `mobil` – telefón Android + iOS (TOP 20) + cenník

@@ -109,6 +109,10 @@ function sledujApi(page) {
       } else {
         stav.chyby.set(k, `${popis}: HTTP ${odpoved.status()} ${telo?.detail ?? ''}`.trim());
       }
+    } catch (chyba) {
+      // Stránka sa medzitým zavrela (koniec testu) – odpoveď sa už nedá prečítať.
+      // Bez catch by to bola „neodchytená chyba“ a test by spadol, hoci prešiel.
+      stav.chyby.set(k, `${popis}: odpoveď sa nedala prečítať (${String(chyba.message ?? chyba).split('\n')[0]})`);
     } finally {
       stav.cakajuce--;
     }
