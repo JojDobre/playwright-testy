@@ -1,9 +1,9 @@
 // =============================================================
-// Simulované prostredie mobilu (pre mobil.spec.js)
+// Simulované prostredie mobilu a spoločné kontroly
+// (testy v priečinkoch mobil/, komplex/ a pc/)
 // =============================================================
 //
-// Projekty „mobil-android“, „mobil-ios“, „tablet-android“ a „tablet-ios“
-// v playwright.config.js už nastavujú:
+// Každý súbor testov si zariadenie nastaví sám (helpers/sady.js):
 //   • prehliadač    Android = Chromium (Chrome), iOS = WebKit (engine Safari)
 //   • zariadenie    rozmer obrazovky, hustota pixelov, user-agent, dotyk (hasTouch),
 //                   mobilné zobrazenie (isMobile), orientácia na výšku
@@ -32,8 +32,8 @@ const SIETE = {
 // Predvolené prostredie podľa zariadenia (prepíše sa premennými MOBIL_SIET / MOBIL_CPU):
 //   telefón – mobilná sieť 4G, procesor 4× pomalší
 //   tablet  – Wi-Fi, procesor 2× pomalší
-function nastavenie(projekt, predvolene = {}) {
-  const tablet = projekt.startsWith('tablet-');
+function nastavenie(predvolene = {}) {
+  const tablet = predvolene.typ === 'tablet';
   const siet = (process.env.MOBIL_SIET || predvolene.siet || (tablet ? 'wifi' : '4g')).toLowerCase();
   if (!(siet in SIETE)) throw new Error(`MOBIL_SIET=${siet} nepoznám – použi 4g, 3g alebo wifi`);
   const cpu = Number(process.env.MOBIL_CPU || predvolene.cpu || (tablet ? 2 : 4));
@@ -43,9 +43,9 @@ function nastavenie(projekt, predvolene = {}) {
 // Mbit/s → bajty za sekundu (formát Chrome DevTools)
 const bajty = mbit => Math.round((mbit * 1024 * 1024) / 8);
 
-// moznosti (KomplexTestMobile): { zariadenie: 'iPhone SE', siet: '3g', cpu: 6 }
+// moznosti: { zariadenie: 'iPhone SE', typ: 'telefon' | 'tablet', siet: '3g', cpu: 6 }
 async function nastavProstredie(page, testInfo, moznosti = {}) {
-  const { siet, cpu } = nastavenie(testInfo.project.name, moznosti);
+  const { siet, cpu } = nastavenie(moznosti);
   const prehliadac = page.context().browser()?.browserType().name();
   const popis = [];
 
@@ -86,7 +86,7 @@ async function nastavProstredie(page, testInfo, moznosti = {}) {
 
   const { width, height } = page.viewportSize();
   testInfo.annotations.push({ type: 'poznámka', description:
-    `${moznosti.zariadenie ?? testInfo.project.name} (${prehliadac}): obrazovka ${width} × ${height} px; ${popis.join('; ')}` });
+    `${moznosti.zariadenie ?? 'zariadenie'} (${prehliadac}): obrazovka ${width} × ${height} px; ${popis.join('; ')}` });
 }
 
 // -------------------------------------------------------------
@@ -148,9 +148,49 @@ async function pretekanie(page) {
   }, TOLERANCIA_PX);
 }
 
+// Známe chyby webu, ktoré rozširujú stránku – nehlásia sa ako nová chyba,
+// len ako varovanie v reporte. Keď ich vývojári opravia, riadok vymaž.
+const ZNAME_PRETEKANIE = {
+  '.calculation-result-benefit::before':
+    'skryté tooltipy pri výhodách balíčka (button.calculation-result-benefit::before) rozširujú stránku',
+};
+
+// Skryje známe chyby (CSS aj v shadow DOM) a zistí, či stránka ešte preteká
+async function pretekanieBezZnamych(page) {
+  const css = Object.keys(ZNAME_PRETEKANIE).map(sel => `${sel} { display: none !important; }`).join('\n');
+  await page.evaluate(css => {
+    const korene = [document];
+    const prejdi = e => { for (const d of e.querySelectorAll('*')) if (d.shadowRoot) { korene.push(d.shadowRoot); prejdi(d.shadowRoot); } };
+    prejdi(document);
+    for (const k of korene) {
+      const st = document.createElement('style');
+      st.className = 'pw-zname-pretekanie';
+      st.textContent = css;
+      (k.head || k).appendChild(st);
+    }
+  }, css);
+  try {
+    return await pretekanie(page);
+  } finally {
+    await page.evaluate(() => {
+      const korene = [document];
+      const prejdi = e => { for (const d of e.querySelectorAll('*')) if (d.shadowRoot) { korene.push(d.shadowRoot); prejdi(d.shadowRoot); } };
+      prejdi(document);
+      for (const k of korene) k.querySelectorAll('style.pw-zname-pretekanie').forEach(st => st.remove());
+    });
+  }
+}
+
 async function skontrolujPretekanie(page, popis) {
   await test.step(`${popis} – nič nevytŕča z obrazovky`, async () => {
-    expect.soft(await pretekanie(page), popis).toBeNull();
+    const problem = await pretekanie(page);
+    if (problem && (await pretekanieBezZnamych(page)) === null) {
+      // Preteká len kvôli známej chybe → varovanie, nie červený test
+      test.info().annotations.push({ type: 'varovanie',
+        description: `Známa chyba webu (${popis}): ${problem}` });
+      return;
+    }
+    expect.soft(problem, popis).toBeNull();
   });
 }
 
