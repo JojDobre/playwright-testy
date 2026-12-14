@@ -24,6 +24,14 @@
 // prepnutou na rovnaké krytie. Celkové ceny balíkov sa len zapíšu.
 // 100 000 € a 350 000 € web Union nemá → zapíše sa „web nemá“.
 //
+// RODINA
+// Union dáva rodine zľavu 15 % z ceny KAŽDEJ osoby (zaokrúhlenej na centy).
+// Prepínač „Ste rodina?“ však web Union ukazuje len maklérom / call centru,
+// bežnému klientovi nie (v kóde webu: isDirect || isClient → skryté).
+// Pri rodinnom scenári preto test zoberie z odpovede webu cenu liečebných
+// nákladov každej osoby, odráta 15 % a sčíta. Či ide o rodinu, rozhoduje
+// rovnaké pravidlo ako na webe Union (RODINA_UNION nižšie).
+//
 // Celoročné poistenie: kalkulačka Union ukáže cenu až po zadaní e-mailu
 // a telefónu (ozve sa operátor) → zatiaľ sa preskakuje.
 
@@ -54,6 +62,33 @@ const KRYTIE = {
   INDEFINITE: 'Liečebné náklady – skutočne vzniknuté náklady',
 };
 const KRYTIE_NA_WEBE = ['COVERAGE_250000', 'COVERAGE_1000000', 'INDEFINITE'];
+const RODINNA_ZLAVA = 15; // %
+
+// Pravidlo webu Union (isFamilyTravelAvailable): kedy je cesta „rodina“.
+// Len dovolenka, bez seniorov 70+.
+function rodinaUnion(scenar) {
+  if (scenar.ucel !== 1) return false;
+  const [[, a], [, u], [, d], [, s]] = skupiny(scenar.veky);
+  if (s > 0) return false;
+  return [
+    (d > 0 || u > 0) && a > 0 && a <= 2, // rodičia s deťmi
+    d > 0 && u > 0 && !a,               // mladí dospelí s deťmi
+    u > 1 && !d && !a,                  // mladí dospelí so staršími deťmi
+    a === 1 && u === 1 && d > 0,
+    d >= 2 && !u && !a,
+    a === 2 && !u && !d,                // pár dospelých
+    u === 2 && !a && !d,                // pár mladých dospelých
+    a === 1 && u === 1,
+  ].some(Boolean);
+}
+
+// cena osoby v centoch → cena po rodinnej zľave (zaokrúhlená na centy)
+const poZlave = centy => Math.floor((centy * (100 - RODINNA_ZLAVA) + 50) / 100);
+
+// Povolený rozdiel (centy): Union počíta rodinnú zľavu z nezaokrúhlenej ceny osoby,
+// web vracia zaokrúhlenú → pri rodine môže vyjsť o cent na osobu inak.
+const tolerancia = scenar => (scenar.rodina && rodinaUnion(scenar) ? scenar.veky.length : 0);
+
 const BALIK = { zah_a: 'Klasik', zah_b: 'Komfort', zah_c: 'Premium' };
 
 // „UniTravel krátkodobé cestovné poistenie (liečebné náklady do 250 000 €)“
@@ -191,13 +226,23 @@ async function vypocitajUnion(page, scenar) {
 
     const ceny = {};
     const balicky = [];
+    const rodina = scenar.rodina && rodinaUnion(scenar);
     for (const variant of data.variants ?? []) {
       const poistenie = variant.model.insurance;
       const ln = poistenie.additionalInsurance?.medicalExpensesAbroad;
       const nazovBaliku = BALIK[variant.id] ?? variant.id;
       balicky.push(`${nazovBaliku} ${String(poistenie.discountPrice).replace('.', ',')} €`);
       if (!ln?.active || !KRYTIE_NA_WEBE.includes(ln.coverage)) continue;
-      ceny[normalizuj(nazovProduktu(ln.coverage))] = Math.round(ln.discountPrice * 100);
+      let cena = Math.round(ln.discountPrice * 100);
+      if (rodina) {
+        // rodinná zľava sa počíta z ceny každej osoby zvlášť
+        const osoby = (variant.model.insuredPerson ?? [])
+          .map(o => o.additionalInsurance?.medicalExpensesAbroad?.discountPrice);
+        expect(osoby.length && osoby.every(c => c != null),
+          'Union: web nevrátil cenu liečebných nákladov pre každú osobu (potrebné pre rodinnú zľavu)').toBeTruthy();
+        cena = osoby.reduce((sucet, c) => sucet + poZlave(Math.round(c * 100)), 0);
+      }
+      ceny[normalizuj(nazovProduktu(ln.coverage))] = cena;
     }
 
     // Celková cena balíka na stránke = cena z odpovede (kontrola, že čítame správnu kalkuláciu)
@@ -212,6 +257,11 @@ async function vypocitajUnion(page, scenar) {
 
     test.info().annotations.push({ type: 'poznámka', description:
       `Union web – balíky: ${balicky.join(' · ')}. Porovnáva sa cena liečebných nákladov z balíka.` });
+    if (rodina) test.info().annotations.push({ type: 'poznámka', description:
+      `Union: rodina – web Union bežnému klientovi rodinnú zľavu neponúka, cena liečebných nákladov je vypočítaná ` +
+      `z cien jednotlivých osôb mínus ${RODINNA_ZLAVA} % (ako u Union pri „Ste rodina?“).` });
+    else if (scenar.rodina) test.info().annotations.push({ type: 'varovanie', description:
+      'Union: scenár je rodina, ale podľa pravidiel Union toto zloženie osôb rodinou nie je → porovnáva sa cena bez rodinnej zľavy.' });
     expect(Object.keys(ceny).length, 'Union: web nevrátil cenu liečebných nákladov').toBeGreaterThan(0);
     return ceny;
   });
@@ -253,4 +303,4 @@ async function doplnPoistenie(page, api) {
   return vysledok;
 }
 
-module.exports = { vypocitajUnion, vyplnUnion, nepodporovane, nemaNaWebe, doplnPoistenie, PRODUKT };
+module.exports = { tolerancia, vypocitajUnion, vyplnUnion, nepodporovane, nemaNaWebe, doplnPoistenie, PRODUKT };

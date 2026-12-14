@@ -113,6 +113,8 @@ class TabulkaReporter {
         netfinancie: porovnanie[1].netfinancie ?? null,
         netfinancieChyba: porovnanie[1].netfinancieChyba ?? null,
       } : null,
+      // kalkulacka-scenare.spec.js – porovnanie s cenníkom (ceny-poistovni/*.json)
+      cennik: prilohy['cennik-porovnanie.json'] ?? null,
       pokus: result.retry,
     });
   }
@@ -237,7 +239,7 @@ const STLPCE = [
   ['dovod', 'Dôvod', r => r.dovod],
   ['cena', 'Cena / zhoda', r => r.porovnanie?.kalkulacky ? zhodaVsetky(r.porovnanie)
     : r.porovnanie ? 'zhoda ' + r.porovnanie.tabulka.filter(t => t.zhoda === 'áno').length + '/' + r.porovnanie.tabulka.filter(t => !/^len /.test(t.zhoda)).length
-    : r.cena],
+    : [r.cena, cennikSuhrn(r)].filter(Boolean).join(' · ')],
   ['varovanie', 'Varovania', r => r.varovania.length ? r.varovania.length + '× ' + r.varovania[0].split('\\n')[0] : ''],
   ['trvanie', 'Trvanie', r => (r.trvanie / 1000).toFixed(0) + ' s'],
 ];
@@ -249,6 +251,15 @@ function zhodaVsetky(p) {
     return s.filter(t => t[stlpec] === 'áno').length + '/' + s.length;
   };
   return 'web ' + pocet('zhoda') + ' · netfinancie ' + (p.netfinancie ? pocet('zhoda netfinancie') : 'chyba');
+}
+
+// Súhrn porovnania s cenníkom: „cenník 3/3 · netfinancie 1/1“
+function cennikSuhrn(r) {
+  const c = r.cennik;
+  if (!c) return '';
+  if (c.problem) return 'cenník chýba';
+  const pocet = s => { const x = c.tabulka.filter(t => t[s] === 'áno' || t[s] === 'NIE'); return x.filter(t => t[s] === 'áno').length + '/' + x.length; };
+  return 'cenník ' + pocet('zhoda') + ' · netfinancie ' + pocet('zhoda netfinancie');
 }
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -293,6 +304,16 @@ function detail(r) {
       kluce.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr>' +
       r.porovnanie.tabulka.map(t => '<tr class="' + (t.zhoda === 'áno' ? 'ano' : 'nie') + '">' +
         kluce.map(k => '<td>' + esc(t[k]) + '</td>').join('') + '</tr>').join('') + '</table>';
+  }
+  if (r.cennik) {
+    h += '<h3>Porovnanie s cenníkom (' + esc(r.cennik.subor) + ')</h3>';
+    if (r.cennik.problem) h += '<pre>' + esc(r.cennik.problem) + '</pre>';
+    else {
+      const kluce = Object.keys(r.cennik.tabulka[0] ?? {});
+      const farba = v => v === 'áno' ? ' class="ano"' : v === 'NIE' ? ' class="nie"' : '';
+      h += '<table><tr>' + kluce.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr>' +
+        r.cennik.tabulka.map(t => '<tr>' + kluce.map(k => '<td' + (/^zhoda/.test(k) ? farba(t[k]) : '') + '>' + esc(t[k]) + '</td>').join('') + '</tr>').join('') + '</table>';
+    }
   }
   if (r.ponuky?.length) {
     h += '<h3>Ponuky na poistenie.sk (' + r.ponuky.length + ')</h3><table><tr><th>Poisťovňa</th><th>Produkt</th><th>Cena na stránke</th><th>Cena z API</th><th>Zhoda</th></tr>' +

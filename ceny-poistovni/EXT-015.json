@@ -30,22 +30,22 @@
       "ceny": {
         "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 250 000 €)": {
           "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 250 000 €)",
-          "cena": 2206
+          "cena": 1876
         },
         "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 1 000 000 €)": {
           "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 1 000 000 €)",
-          "cena": 2752
+          "cena": 2340
         },
         "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY – SKUTOCNE VZNIKNUTE NAKLADY)": {
           "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady – skutočne vzniknuté náklady)",
-          "cena": 3024
+          "cena": 2570
         }
       },
-      "zistene": "2026-12-14T08:06:48.995Z"
+      "zistene": "2026-12-14T08:08:47.388Z"
     }
   },
   "netfinancie": {
-    "zistene": "2026-12-14T08:06:48.995Z",
+    "zistene": "2026-12-14T08:08:47.388Z",
     "ponuky": [
       {
         "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
