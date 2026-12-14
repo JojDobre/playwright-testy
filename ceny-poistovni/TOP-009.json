@@ -24,35 +24,36 @@
       "poistovna": "Union poisťovňa",
       "kalkulacka": "Union",
       "popis": "cena liečebných nákladov v balíku Union",
+      "tolerancia": 2,
       "ceny": {
         "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 250 000 €)": {
           "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 250 000 €)",
-          "cena": 6491
+          "cena": 5518
         },
         "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 1 000 000 €)": {
           "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 1 000 000 €)",
-          "cena": 8092
+          "cena": 6878
         },
         "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY – SKUTOCNE VZNIKNUTE NAKLADY)": {
           "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady – skutočne vzniknuté náklady)",
-          "cena": 8892
+          "cena": 7558
         }
       },
-      "zistene": "2026-12-14T08:00:04.129Z"
+      "zistene": "2026-12-14T08:18:33.712Z"
     }
   },
   "netfinancie": {
-    "zistene": "2026-12-14T08:00:04.129Z",
+    "zistene": "2026-12-14T08:18:33.712Z",
     "ponuky": [
-      {
-        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
-        "produkt": "Dovolenka lietadlom",
-        "cena": 9049
-      },
       {
         "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
         "produkt": "Premium",
         "cena": 7969
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 9049
       },
       {
         "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
