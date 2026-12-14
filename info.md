@@ -1,11 +1,11 @@
 # Ťahák – Playwright testy pre poistenie.sk
 
 ## Čo sa celkovo testuje
-1. **Funguje kalkulačka na poistenie.sk?** – vyplní krok 1, v kroku 2 sa musia zobraziť ponuky s cenami (do kroku 3 sa nevstupuje).
+1. **Funguje kalkulačka na poistenie.sk?** – vyplní krok 1, v kroku 2 sa musia zobraziť ponuky s cenami (do kroku 3 vstupuje len validácia kroku 3, nič neodošle).
 2. **Sedia ceny?** – porovnanie s kalkulačkami poisťovní a s porovnávačom netfinancie.sk.
 3. **Funguje web na mobiloch a tabletoch?** – Android aj iOS, simulovaná sieť/procesor, dotyk, malé obrazovky, otočenie, klávesnica, systémové nastavenia.
 4. **Funguje web v rôznych prehliadačoch na PC?** – Chrome, Firefox, Safari, Edge.
-5. **Odmietne formulár zlé údaje?** – validácia kroku 1 (vek, dátumy, osoby, kontakt).
+5. **Odmietne formulár zlé údaje?** – validácia kroku 1 (vek, dátumy, osoby, kontakt) a kroku 3 (údaje poistníka a poisteného).
 
 Testuje sa dev web **https://devnove.poistenie.sk/cestovne/**.
 
@@ -49,6 +49,20 @@ Pre každý scenár zoberie **všetky poisťovne**, ktoré sa na poistenie.sk zo
 - **známe chyby** (`ZNAME_CHYBY` v súbore, označené `test.fail`): neplatný e-mail / telefón ukáže hlášku, ale formulár aj tak pustí do kroku 2; odchod o 2 roky a cesta na 400 dní – krok 1 ich prijme a krok 2 ukáže len všeobecné „Niektoré ponuky sa nepodarilo načítať“.
 
 **Ako fungujú známe chyby:** v reporte sú **oranžové „Známa chyba“** (nie červené). Keď vývojári chybu opravia, test bude **červený „Opravené?“** → over to a riadok zo `ZNAME_CHYBY` vymaž. Červená tak znamená vždy niečo nové.
+
+### `validacia-krok3.spec.js` – validácia kroku 3 („Doplňujúce údaje“)
+9 testov (~1 min). Každý prejde krok 1 (1 osoba, 30 rokov) → krok 2 (prvá ponuka) → krok 3.
+**Bezpečnosť:** platné údaje sa len vpíšu a skontrolujú, formulár sa s nimi **nikdy neodošle** (žiadny návrh zmluvy ani platba). Údaje sú vymyslené (`test@example.com`, „Testovací“, vygenerované rodné čísla).
+- **prázdny formulár** → hláška pri každom povinnom poli (e-mail, meno, priezvisko, RČ, telefón, PSČ, ulica, číslo domu, údaje poisteného), ostane v kroku 3
+- **zlé formáty** → e-mail s medzerou / bez @, meno s číslicou, priezvisko s apostrofom („Text obsahuje nepovolené znaky.“), telefón (písmená, krátky, dlhý), PSČ (3 číslice, písmená), číslo domu „abc“
+- **rodné číslo** → zlý tvar, zlá kontrolná číslica (deliteľnosť 11), neexistujúci mesiac
+- **RČ poisteného vs. vek z kroku 1** (presne na deň): 30. narodeniny dnes = OK, až zajtra = chyba, 31 rokov = chyba; ženské RČ (mesiac + 50) a RČ s lomkou = OK
+- **platné údaje bez hlášky**: „Anna-Mária“, telefón s medzerami aj bez, PSČ „811 01“ → 81101 a ponúkne mesto Bratislava, číslo domu „12/A“, krajiny SK a CZ
+- **„Nastaviť zhodné s poistníkom“** prenesie meno, priezvisko a RČ, zamkne polia a prenáša aj ďalšie zmeny
+- **právnická osoba** → IČO a obchodné meno povinné, zlé IČO = hláška, platné IČO doplní obchodné meno z registra
+- **známe chyby**: RČ poistníka, ktorý má 16 rokov, prejde bez hlášky (*over, či poistník musí byť plnoletý*); RČ s dátumom narodenia v budúcnosti prejde bez hlášky.
+
+Rodné čísla sa generujú podľa dnešného dátumu, takže test funguje každý deň.
 
 ### `prehliadace.spec.js` – TOP 20 na PC v rôznych prehliadačoch
 Chrome, Firefox, Safari (WebKit – na Windows najbližšie k Safari) a Edge (použije Edge nainštalovaný vo Windows). Pre každý scenár:
@@ -105,7 +119,8 @@ Prehľadná HTML tabuľka (`tabulka-report/index.html`) – scenár, poisťovňa
 | desktop testy (UI) | `npm run test:poistenie:ui` |
 | porovnanie s cieľovou kalkulačkou | `npm run test:porovnanie:ui` |
 | porovnanie so všetkými | `npm run test:vsetky:ui` |
-| validácia formulára | `npm run test:validacia:ui` |
+| validácia formulára (krok 1 aj 3) | `npm run test:validacia:ui` |
+| len krok 3 | `npx playwright test --project=poistenie validacia-krok3` |
 | prehliadače na PC | `npm run test:prehliadace:ui` |
 | jeden prehliadač | `npx playwright test --project=pc-firefox` |
 | mobily | `npm run test:mobil:ui` |
@@ -137,7 +152,8 @@ Súbor `.github/workflows/testy.yml`. Beží na serveroch GitHubu (Linux, bez ok
 - **TOP-017** – Groupama sa na poistenie.sk nezobrazí (padá na PC vo všetkých prehliadačoch, na mobile aj tablete).
 - **Komplex – pretekanie do strany**: skryté tooltipy pri výhodách balíčka (`button.calculation-result-benefit::before`) robia stránku na úzkych obrazovkách / pri väčšom písme o 3–24 px širšiu ako obrazovka → dá sa ňou ťahať do strán. Chyba webu.
 - **AXA cez netfinancie**: TOP-014 a EXT-071 (poistenie.sk AXA neukáže), EXT-077 (netfinancie nemá REFERENCE), EXT-086 (poistenie.sk drahšie).
-- **Validácia** – 4 známe chyby (oranžové): neplatný e-mail/telefón prejde ďalej, odchod o 2 roky a cesta 400 dní skončia všeobecnou chybou.
+- **Validácia krok 1** – 4 známe chyby (oranžové): neplatný e-mail/telefón prejde ďalej, odchod o 2 roky a cesta 400 dní skončia všeobecnou chybou.
+- **Validácia krok 3** – 2 známe chyby (oranžové): poistník 16 rokov a RČ s dátumom narodenia v budúcnosti prejdú bez hlášky.
 - **Rodinný príznak** – poistenie.sk pri ňom neukáže ponuky (chyba webu).
 - **Varovania CORS** pri celoročných cestách (produkty 63–65, 136–138) – API vracia chybu, web to ustojí; zapisuje sa ako varovanie.
 - **Európska** z cloudu – blokovaná WAF; spúšťať lokálne.
