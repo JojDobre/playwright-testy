@@ -1,0 +1,88 @@
+{
+  "scenar": "EXT-077",
+  "popis": "Malta, 1 osoba, 5 dní, pracovná manuálna",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 97,
+      "nazov": "Malta"
+    },
+    "ucel": 4,
+    "typCesty": 1,
+    "dni": 5,
+    "veky": [
+      18
+    ],
+    "rodina": false,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "19.12.2026"
+  },
+  "poistovne": {},
+  "netfinancie": {
+    "zistene": "2026-12-14T08:54:58.084Z",
+    "ponuky": [
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 1080
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka autom",
+        "cena": 2565
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Dovolenka autom",
+        "cena": 2128
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 1405
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 911
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Dovolenka autom",
+        "cena": 3650
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Excelent",
+        "cena": 2155
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Optimum",
+        "cena": 1495
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Pohoda",
+        "cena": 920
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Pohoda Plus",
+        "cena": 1208
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 1926
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 2673
+      }
+    ]
+  }
+}

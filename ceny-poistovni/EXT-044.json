@@ -1,0 +1,145 @@
+{
+  "scenar": "EXT-044",
+  "popis": "Japonsko, 2 osoby, 12 dní – Allianz",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 73,
+      "nazov": "Japonsko"
+    },
+    "ucel": 1,
+    "typCesty": 1,
+    "dni": 12,
+    "veky": [
+      66,
+      64
+    ],
+    "rodina": false,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "26.12.2026"
+  },
+  "poistovne": {
+    "UNION": {
+      "poistovna": "Union poisťovňa",
+      "kalkulacka": "Union",
+      "popis": "cena liečebných nákladov v balíku Union",
+      "tolerancia": 0,
+      "ceny": {
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 250 000 €)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 250 000 €)",
+          "cena": 5242
+        },
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 1 000 000 €)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 1 000 000 €)",
+          "cena": 6536
+        },
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY – SKUTOCNE VZNIKNUTE NAKLADY)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady – skutočne vzniknuté náklady)",
+          "cena": 7182
+        }
+      },
+      "zistene": "2026-12-14T08:38:21.898Z"
+    },
+    "EUROPSKA": {
+      "poistovna": "Európska cestovná poisťovňa",
+      "kalkulacka": "Európska",
+      "popis": "cena Európskej",
+      "tolerancia": 0,
+      "ceny": {
+        "CESTOVNE POISTENIE PLUS": {
+          "produkt": "Cestovné poistenie PLUS",
+          "cena": 8347
+        },
+        "KOMPLEXNE CESTOVNE POISTENIE PLUS": {
+          "produkt": "Komplexné cestovné poistenie PLUS",
+          "cena": 14434
+        }
+      },
+      "zistene": "2026-12-14T08:38:21.898Z"
+    },
+    "ALLIANZ": {
+      "poistovna": "Allianz - Slovenská poisťovňa",
+      "kalkulacka": "Allianz",
+      "popis": "celková cena Allianz",
+      "tolerancia": 0,
+      "ceny": {
+        "MAX": {
+          "produkt": "Max",
+          "cena": 10022
+        },
+        "EXTRA": {
+          "produkt": "Extra",
+          "cena": 8230
+        }
+      },
+      "zistene": "2026-12-14T08:38:21.898Z"
+    }
+  },
+  "netfinancie": {
+    "zistene": "2026-12-14T08:38:21.898Z",
+    "ponuky": [
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 7906
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 8532
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 6156
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Plus",
+        "cena": 7104
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 8230
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Komfort",
+        "cena": 10752
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Extra",
+        "cena": 13944
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 10022
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Excelent",
+        "cena": 12892
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Optimum",
+        "cena": 9120
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Pohoda Plus",
+        "cena": 7200
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Pohoda",
+        "cena": 6720
+      }
+    ]
+  }
+}

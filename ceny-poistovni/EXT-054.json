@@ -1,0 +1,117 @@
+{
+  "scenar": "EXT-054",
+  "popis": "Srílanka, rodina 8 os., 15 dní",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 85,
+      "nazov": "Srílanka"
+    },
+    "ucel": 1,
+    "typCesty": 1,
+    "dni": 15,
+    "veky": [
+      42,
+      40,
+      17,
+      15,
+      12,
+      10,
+      8,
+      5
+    ],
+    "rodina": true,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "29.12.2026"
+  },
+  "poistovne": {
+    "UNION": {
+      "poistovna": "Union poisťovňa",
+      "kalkulacka": "Union",
+      "popis": "cena liečebných nákladov v balíku Union",
+      "tolerancia": 8,
+      "ceny": {
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 250 000 €)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 250 000 €)",
+          "cena": 20163
+        },
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 1 000 000 €)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 1 000 000 €)",
+          "cena": 25131
+        },
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY – SKUTOCNE VZNIKNUTE NAKLADY)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady – skutočne vzniknuté náklady)",
+          "cena": 27621
+        }
+      },
+      "zistene": "2026-12-14T08:41:55.789Z"
+    }
+  },
+  "netfinancie": {
+    "zistene": "2026-12-14T08:41:55.789Z",
+    "ponuky": [
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 32076
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 31226
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 24930
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 28255
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 37219
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Plus",
+        "cena": 35520
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Komfort",
+        "cena": 53760
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Extra",
+        "cena": 69720
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Excelent",
+        "cena": 59268
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Optimum",
+        "cena": 41686
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Pohoda Plus",
+        "cena": 36000
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Pohoda",
+        "cena": 33600
+      }
+    ]
+  }
+}

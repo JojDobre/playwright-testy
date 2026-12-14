@@ -1,0 +1,75 @@
+{
+  "scenar": "EXT-082",
+  "popis": "Švajčiarsko, rodina 3 os., celoročné, šport – Groupama",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 60,
+      "nazov": "Švajčiarsko"
+    },
+    "ucel": 1,
+    "typCesty": 2,
+    "dni": 365,
+    "veky": [
+      58,
+      56,
+      16
+    ],
+    "rodina": true,
+    "sport": true
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "14.12.2027"
+  },
+  "poistovne": {},
+  "netfinancie": {
+    "zistene": "2026-12-14T08:56:19.924Z",
+    "ponuky": [
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Prestige",
+        "cena": 17700
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Ultimate",
+        "cena": 20700
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 45050
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Intermediate",
+        "cena": 14700
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 50900
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 30612
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 76800
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Comfort",
+        "cena": 22080
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 86400
+      }
+    ]
+  }
+}

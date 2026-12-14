@@ -1,0 +1,150 @@
+{
+  "scenar": "EXT-046",
+  "popis": "Európa, 1 osoba, celoročné – Európska",
+  "odtlacok": {
+    "destinacia": {
+      "zona": 252
+    },
+    "ucel": 1,
+    "typCesty": 2,
+    "dni": 366,
+    "veky": [
+      52
+    ],
+    "rodina": false,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "15.12.2027"
+  },
+  "poistovne": {
+    "EUROPSKA": {
+      "poistovna": "Európska cestovná poisťovňa",
+      "kalkulacka": "Európska",
+      "popis": "cena Európskej",
+      "tolerancia": 0,
+      "ceny": {
+        "CESTOVNE POISTENIE - ROCNE": {
+          "produkt": "Cestovné poistenie - ročné",
+          "cena": 5666
+        },
+        "POISTENIE LIECEBNYCH NAKLADOV - ROCNE": {
+          "produkt": "Poistenie liečebných nákladov - ročné",
+          "cena": 2353
+        },
+        "CESTOVNE POISTENIE - ROCNE (90 DNI)": {
+          "produkt": "CESTOVNE POISTENIE - ROCNE (90 DNI)",
+          "cena": 12299
+        },
+        "POISTENIE LIECEBNYCH NAKLADOV - ROCNE (90 DNI)": {
+          "produkt": "POISTENIE LIECEBNYCH NAKLADOV - ROCNE (90 DNI)",
+          "cena": 5347
+        }
+      },
+      "zistene": "2026-12-14T08:39:13.236Z"
+    },
+    "ALLIANZ": {
+      "poistovna": "Allianz - Slovenská poisťovňa",
+      "kalkulacka": "Allianz",
+      "popis": "celková cena Allianz",
+      "tolerancia": 0,
+      "ceny": {
+        "MAX": {
+          "produkt": "Max",
+          "cena": 14400
+        },
+        "EXTRA": {
+          "produkt": "Extra",
+          "cena": 12800
+        }
+      },
+      "zistene": "2026-12-14T08:39:13.236Z"
+    }
+  },
+  "netfinancie": {
+    "zistene": "2026-12-14T08:39:13.236Z",
+    "ponuky": [
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Prestige",
+        "cena": 5900
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Ultimate",
+        "cena": 6900
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 7508
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Komfort",
+        "cena": 3460
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 4535
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Premium",
+        "cena": 7605
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 9458
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Intermediate",
+        "cena": 4900
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Dovolenka autom",
+        "cena": 17386
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Komfort",
+        "cena": 10593
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Plus",
+        "cena": 7638
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 12800
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Comfort",
+        "cena": 3680
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Extra",
+        "cena": 18129
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 14400
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Basic",
+        "cena": 4369
+      }
+    ]
+  }
+}

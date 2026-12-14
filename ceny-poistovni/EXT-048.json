@@ -1,0 +1,81 @@
+{
+  "scenar": "EXT-048",
+  "popis": "Južná Kórea, 2 osoby, 22 dní – Európska",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 78,
+      "nazov": "Južná Kórea"
+    },
+    "ucel": 1,
+    "typCesty": 1,
+    "dni": 22,
+    "veky": [
+      68,
+      66
+    ],
+    "rodina": false,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "5.1.2027"
+  },
+  "poistovne": {
+    "UNION": {
+      "poistovna": "Union poisťovňa",
+      "kalkulacka": "Union",
+      "popis": "cena liečebných nákladov v balíku Union",
+      "tolerancia": 0,
+      "ceny": {
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 250 000 €)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 250 000 €)",
+          "cena": 10574
+        },
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 1 000 000 €)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 1 000 000 €)",
+          "cena": 13180
+        },
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY – SKUTOCNE VZNIKNUTE NAKLADY)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady – skutočne vzniknuté náklady)",
+          "cena": 14484
+        }
+      },
+      "zistene": "2026-12-14T08:40:53.633Z"
+    },
+    "EUROPSKA": {
+      "poistovna": "Európska cestovná poisťovňa",
+      "kalkulacka": "Európska",
+      "popis": "cena Európskej",
+      "tolerancia": 0,
+      "ceny": {
+        "CESTOVNE POISTENIE PLUS": {
+          "produkt": "Cestovné poistenie PLUS",
+          "cena": 8347
+        },
+        "KOMPLEXNE CESTOVNE POISTENIE PLUS": {
+          "produkt": "Komplexné cestovné poistenie PLUS",
+          "cena": 14434
+        }
+      },
+      "zistene": "2026-12-14T08:40:53.633Z"
+    },
+    "ALLIANZ": {
+      "poistovna": "Allianz - Slovenská poisťovňa",
+      "kalkulacka": "Allianz",
+      "popis": "celková cena Allianz",
+      "tolerancia": 0,
+      "ceny": {
+        "MAX": {
+          "produkt": "Max",
+          "cena": 18374
+        },
+        "EXTRA": {
+          "produkt": "Extra",
+          "cena": 15088
+        }
+      },
+      "zistene": "2026-12-14T08:40:53.633Z"
+    }
+  },
+  "netfinancie": null
+}

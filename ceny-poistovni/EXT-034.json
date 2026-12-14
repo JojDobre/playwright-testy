@@ -39,11 +39,11 @@
           "cena": 1318
         }
       },
-      "zistene": "2026-12-14T08:11:16.833Z"
+      "zistene": "2026-12-14T08:34:19.835Z"
     }
   },
   "netfinancie": {
-    "zistene": "2026-12-14T08:11:16.833Z",
+    "zistene": "2026-12-14T08:34:19.835Z",
     "ponuky": [
       {
         "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
@@ -96,14 +96,14 @@
         "cena": 3408
       },
       {
-        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
-        "produkt": "Komfort",
-        "cena": 4736
-      },
-      {
         "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
         "produkt": "Max",
         "cena": 4277
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Komfort",
+        "cena": 4736
       },
       {
         "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",

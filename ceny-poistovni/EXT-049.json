@@ -1,0 +1,49 @@
+{
+  "scenar": "EXT-049",
+  "popis": "Rumunsko, rodina 4 os., 20 dní – Európska",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 120,
+      "nazov": "Rumunsko"
+    },
+    "ucel": 1,
+    "typCesty": 1,
+    "dni": 20,
+    "veky": [
+      43,
+      41,
+      12,
+      6
+    ],
+    "rodina": true,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "3.1.2027"
+  },
+  "poistovne": {
+    "UNION": {
+      "poistovna": "Union poisťovňa",
+      "kalkulacka": "Union",
+      "popis": "cena liečebných nákladov v balíku Union",
+      "tolerancia": 4,
+      "ceny": {
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 250 000 €)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 250 000 €)",
+          "cena": 4688
+        },
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 1 000 000 €)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 1 000 000 €)",
+          "cena": 5846
+        },
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY – SKUTOCNE VZNIKNUTE NAKLADY)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady – skutočne vzniknuté náklady)",
+          "cena": 6424
+        }
+      },
+      "zistene": "2026-12-14T08:40:36.143Z"
+    }
+  },
+  "netfinancie": null
+}

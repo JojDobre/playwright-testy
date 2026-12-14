@@ -1,0 +1,55 @@
+{
+  "scenar": "EXT-065",
+  "popis": "Svet okrem SR, rodina 4 os., celoročné, šport – Európska",
+  "odtlacok": {
+    "destinacia": {
+      "zona": 253
+    },
+    "ucel": 1,
+    "typCesty": 2,
+    "dni": 366,
+    "veky": [
+      43,
+      41,
+      12,
+      6
+    ],
+    "rodina": true,
+    "sport": true
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "15.12.2027"
+  },
+  "poistovne": {},
+  "netfinancie": {
+    "zistene": "2026-12-14T08:44:38.451Z",
+    "ponuky": [
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 142880
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 135080
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 125748
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 151680
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 164480
+      }
+    ]
+  }
+}
