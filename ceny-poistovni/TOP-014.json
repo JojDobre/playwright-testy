@@ -1,0 +1,87 @@
+{
+  "scenar": "TOP-014",
+  "popis": "Európa, opakované cesty, pracovná manuálna",
+  "odtlacok": {
+    "destinacia": {
+      "zona": 252
+    },
+    "ucel": 4,
+    "typCesty": 2,
+    "dni": 365,
+    "veky": [
+      49
+    ],
+    "rodina": false,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "14.12.2027"
+  },
+  "poistovne": {},
+  "netfinancie": {
+    "zistene": "2026-12-14T16:50:07.493Z",
+    "ponuky": [
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 9760
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Prestige",
+        "cena": 10620
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 6349
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 11710
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Ultimate",
+        "cena": 12420
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Komfort",
+        "cena": 7423
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Premium",
+        "cena": 14744
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Dovolenka autom",
+        "cena": 24525
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Intermediate",
+        "cena": 8820
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 25600
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Comfort",
+        "cena": 7360
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 28800
+      }
+    ]
+  }
+}
