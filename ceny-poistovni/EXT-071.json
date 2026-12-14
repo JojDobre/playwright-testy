@@ -1,0 +1,42 @@
+{
+  "scenar": "EXT-071",
+  "popis": "Európa, 1 osoba, celoročné, pracovná manuálna",
+  "odtlacok": {
+    "destinacia": {
+      "zona": 252
+    },
+    "ucel": 4,
+    "typCesty": 2,
+    "dni": 365,
+    "veky": [
+      75
+    ],
+    "rodina": false,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "14.12.2027"
+  },
+  "poistovne": {},
+  "netfinancie": {
+    "zistene": "2026-12-14T08:46:04.265Z",
+    "ponuky": [
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 19522
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 21472
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 12697
+      }
+    ]
+  }
+}

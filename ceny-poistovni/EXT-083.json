@@ -1,0 +1,105 @@
+{
+  "scenar": "EXT-083",
+  "popis": "Európa, 1 osoba, 1 deň, šport",
+  "odtlacok": {
+    "destinacia": {
+      "zona": 252
+    },
+    "ucel": 1,
+    "typCesty": 1,
+    "dni": 1,
+    "veky": [
+      49
+    ],
+    "rodina": false,
+    "sport": true
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "15.12.2026"
+  },
+  "poistovne": {
+    "ALLIANZ": {
+      "poistovna": "Allianz - Slovenská poisťovňa",
+      "kalkulacka": "Allianz",
+      "popis": "celková cena Allianz",
+      "tolerancia": 0,
+      "ceny": {
+        "MAX": {
+          "produkt": "Max",
+          "cena": 535
+        },
+        "EXTRA": {
+          "produkt": "Extra",
+          "cena": 385
+        }
+      },
+      "zistene": "2026-12-14T08:57:00.064Z"
+    }
+  },
+  "netfinancie": {
+    "zistene": "2026-12-14T08:57:00.064Z",
+    "ponuky": [
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Dovolenka autom",
+        "cena": 426
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 392
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Dovolenka autom",
+        "cena": 859
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Pohoda",
+        "cena": 184
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Pohoda Plus",
+        "cena": 242
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 385
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 356
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Excelent",
+        "cena": 560
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Optimum",
+        "cena": 391
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 535
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka autom",
+        "cena": 2014
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 854
+      }
+    ]
+  }
+}

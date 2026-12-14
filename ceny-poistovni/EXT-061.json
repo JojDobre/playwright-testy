@@ -1,0 +1,95 @@
+{
+  "scenar": "EXT-061",
+  "popis": "Belgicko, rodina 3 os., celoročné, pracovná nemanuálna – Union",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 12,
+      "nazov": "Belgicko"
+    },
+    "ucel": 2,
+    "typCesty": 2,
+    "dni": 365,
+    "veky": [
+      56,
+      54,
+      16
+    ],
+    "rodina": true,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "14.12.2027"
+  },
+  "poistovne": {},
+  "netfinancie": {
+    "zistene": "2026-12-14T08:43:23.858Z",
+    "ponuky": [
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Prestige",
+        "cena": 17700
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Ultimate",
+        "cena": 20700
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 22525
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 13605
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 28375
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Komfort",
+        "cena": 20269
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Plus",
+        "cena": 17315
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Intermediate",
+        "cena": 14700
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Extra",
+        "cena": 36972
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 38400
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Comfort",
+        "cena": 11040
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 43200
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Basic",
+        "cena": 13107
+      }
+    ]
+  }
+}

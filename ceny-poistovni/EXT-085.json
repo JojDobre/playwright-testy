@@ -1,0 +1,59 @@
+{
+  "scenar": "EXT-085",
+  "popis": "Ruská federácia (Rusko) - Neeurópska časť, rodina 2 os., 35 dní – Groupama",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 172,
+      "nazov": "Ruská federácia (Rusko) - Neeurópska časť"
+    },
+    "ucel": 1,
+    "typCesty": 1,
+    "dni": 35,
+    "veky": [
+      79,
+      77
+    ],
+    "rodina": true,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "18.1.2027"
+  },
+  "poistovne": {},
+  "netfinancie": {
+    "zistene": "2026-12-14T08:57:19.027Z",
+    "ponuky": [
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 40896
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Extra",
+        "cena": 40670
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 49770
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 35910
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 59913
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 65142
+      }
+    ]
+  }
+}

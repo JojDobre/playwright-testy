@@ -1,0 +1,80 @@
+{
+  "scenar": "EXT-023",
+  "popis": "Thajsko, 1 osoba, 19 dní – Groupama",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 140,
+      "nazov": "Thajsko"
+    },
+    "ucel": 1,
+    "typCesty": 1,
+    "dni": 19,
+    "veky": [
+      18
+    ],
+    "rodina": false,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "2.1.2027"
+  },
+  "poistovne": {
+    "UNION": {
+      "poistovna": "Union poisťovňa",
+      "kalkulacka": "Union",
+      "popis": "cena liečebných nákladov v balíku Union",
+      "tolerancia": 0,
+      "ceny": {
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 250 000 €)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 250 000 €)",
+          "cena": 3953
+        },
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY DO 1 000 000 €)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady do 1 000 000 €)",
+          "cena": 4928
+        },
+        "UNITRAVEL KRATKODOBE CESTOVNE POISTENIE (LIECEBNE NAKLADY – SKUTOCNE VZNIKNUTE NAKLADY)": {
+          "produkt": "UniTravel krátkodobé cestovné poistenie (liečebné náklady – skutočne vzniknuté náklady)",
+          "cena": 5415
+        }
+      },
+      "zistene": "2026-12-14T08:30:10.289Z"
+    },
+    "EUROPSKA": {
+      "poistovna": "Európska cestovná poisťovňa",
+      "kalkulacka": "Európska",
+      "popis": "cena Európskej",
+      "tolerancia": 0,
+      "ceny": {
+        "CESTOVNE POISTENIE PLUS": {
+          "produkt": "Cestovné poistenie PLUS",
+          "cena": 4173
+        },
+        "KOMPLEXNE CESTOVNE POISTENIE PLUS": {
+          "produkt": "Komplexné cestovné poistenie PLUS",
+          "cena": 7217
+        }
+      },
+      "zistene": "2026-12-14T08:30:10.289Z"
+    },
+    "ALLIANZ": {
+      "poistovna": "Allianz - Slovenská poisťovňa",
+      "kalkulacka": "Allianz",
+      "popis": "celková cena Allianz",
+      "tolerancia": 0,
+      "ceny": {
+        "MAX": {
+          "produkt": "Max",
+          "cena": 7934
+        },
+        "EXTRA": {
+          "produkt": "Extra",
+          "cena": 6515
+        }
+      },
+      "zistene": "2026-12-14T08:30:10.289Z"
+    }
+  },
+  "netfinancie": null
+}

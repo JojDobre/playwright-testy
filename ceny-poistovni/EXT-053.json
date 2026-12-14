@@ -1,0 +1,49 @@
+{
+  "scenar": "EXT-053",
+  "popis": "Svet okrem USA/Kanady, rodina 8 os., celoročné – Európska",
+  "odtlacok": {
+    "destinacia": {
+      "zona": 254
+    },
+    "ucel": 1,
+    "typCesty": 2,
+    "dni": 365,
+    "veky": [
+      45,
+      43,
+      17,
+      15,
+      12,
+      10,
+      8,
+      5
+    ],
+    "rodina": true,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "14.12.2027"
+  },
+  "poistovne": {},
+  "netfinancie": {
+    "zistene": "2026-12-14T08:41:28.037Z",
+    "ponuky": [
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 115524
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 131124
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 82672
+      }
+    ]
+  }
+}

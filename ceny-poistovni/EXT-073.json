@@ -1,0 +1,106 @@
+{
+  "scenar": "EXT-073",
+  "popis": "Európa, 2 osoby, 3 dni, šport – Groupama",
+  "odtlacok": {
+    "destinacia": {
+      "zona": 252
+    },
+    "ucel": 1,
+    "typCesty": 1,
+    "dni": 3,
+    "veky": [
+      69,
+      67
+    ],
+    "rodina": false,
+    "sport": true
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "17.12.2026"
+  },
+  "poistovne": {
+    "ALLIANZ": {
+      "poistovna": "Allianz - Slovenská poisťovňa",
+      "kalkulacka": "Allianz",
+      "popis": "celková cena Allianz",
+      "tolerancia": 0,
+      "ceny": {
+        "MAX": {
+          "produkt": "Max",
+          "cena": 3208
+        },
+        "EXTRA": {
+          "produkt": "Extra",
+          "cena": 2311
+        }
+      },
+      "zistene": "2026-12-14T08:47:48.709Z"
+    }
+  },
+  "netfinancie": {
+    "zistene": "2026-12-14T08:47:48.709Z",
+    "ponuky": [
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Dovolenka autom",
+        "cena": 2553
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka autom",
+        "cena": 3588
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 2358
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Dovolenka autom",
+        "cena": 4253
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 2968
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Pohoda",
+        "cena": 1104
+      },
+      {
+        "poistovna": "Wüstenrot poisťovňa, a.s.",
+        "produkt": "Pohoda Plus",
+        "cena": 1449
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 2311
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 2140
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Excelent",
+        "cena": 3356
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Optimum",
+        "cena": 2342
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 3208
+      }
+    ]
+  }
+}

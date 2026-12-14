@@ -1,0 +1,48 @@
+{
+  "scenar": "EXT-068",
+  "popis": "Svet okrem SR, rodina 2 os., celoročné – Európska",
+  "odtlacok": {
+    "destinacia": {
+      "zona": 253
+    },
+    "ucel": 1,
+    "typCesty": 2,
+    "dni": 365,
+    "veky": [
+      78,
+      76
+    ],
+    "rodina": true,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "14.12.2027"
+  },
+  "poistovne": {},
+  "netfinancie": {
+    "zistene": "2026-12-14T08:45:29.244Z",
+    "ponuky": [
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Extra",
+        "cena": 36258
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 71440
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 67540
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 55889
+      }
+    ]
+  }
+}

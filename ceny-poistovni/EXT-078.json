@@ -1,0 +1,50 @@
+{
+  "scenar": "EXT-078",
+  "popis": "Austrália, rodina 8 os., celoročné, pracovná manuálna – Groupama",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 8,
+      "nazov": "Austrália"
+    },
+    "ucel": 4,
+    "typCesty": 2,
+    "dni": 366,
+    "veky": [
+      46,
+      44,
+      17,
+      15,
+      12,
+      10,
+      8,
+      5
+    ],
+    "rodina": true,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "15.12.2027"
+  },
+  "poistovne": {},
+  "netfinancie": {
+    "zistene": "2026-12-14T08:55:15.399Z",
+    "ponuky": [
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 127076
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 142676
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 115740
+      }
+    ]
+  }
+}

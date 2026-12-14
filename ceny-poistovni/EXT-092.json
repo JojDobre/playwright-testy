@@ -1,0 +1,76 @@
+{
+  "scenar": "EXT-092",
+  "popis": "Jordánsko, 1 osoba, 8 dní",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 72,
+      "nazov": "Jordánsko"
+    },
+    "ucel": 1,
+    "typCesty": 1,
+    "dni": 8,
+    "veky": [
+      75
+    ],
+    "rodina": false,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "22.12.2026"
+  },
+  "poistovne": {
+    "ALLIANZ": {
+      "poistovna": "Allianz - Slovenská poisťovňa",
+      "kalkulacka": "Allianz",
+      "popis": "celková cena Allianz",
+      "tolerancia": 0,
+      "ceny": {
+        "MAX": {
+          "produkt": "Max",
+          "cena": 7445
+        },
+        "EXTRA": {
+          "produkt": "Extra",
+          "cena": 6847
+        }
+      },
+      "zistene": "2026-12-14T09:00:18.401Z"
+    }
+  },
+  "netfinancie": {
+    "zistene": "2026-12-14T09:00:18.401Z",
+    "ponuky": [
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Dovolenka lietadlom",
+        "cena": 5091
+      },
+      {
+        "poistovna": "UNIQA pojišťovna, a.s. pobočka poisťovne z iného členského štátu",
+        "produkt": "Extra",
+        "cena": 4648
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Premium",
+        "cena": 5688
+      },
+      {
+        "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
+        "produkt": "Standard",
+        "cena": 4104
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Extra",
+        "cena": 6847
+      },
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 7445
+      }
+    ]
+  }
+}

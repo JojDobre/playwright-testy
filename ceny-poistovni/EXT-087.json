@@ -1,0 +1,25 @@
+{
+  "scenar": "EXT-087",
+  "popis": "Švédsko, rodina 2 os., 146 dní – Groupama",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 134,
+      "nazov": "Švédsko"
+    },
+    "ucel": 1,
+    "typCesty": 1,
+    "dni": 146,
+    "veky": [
+      42,
+      5
+    ],
+    "rodina": true,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "9.5.2027"
+  },
+  "poistovne": {},
+  "netfinancie": null
+}

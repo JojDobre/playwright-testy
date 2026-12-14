@@ -1,0 +1,43 @@
+{
+  "scenar": "EXT-081",
+  "popis": "Slovensko, 1 osoba, 5 dní – Allianz",
+  "odtlacok": {
+    "destinacia": {
+      "krajina": 258,
+      "nazov": "Slovensko"
+    },
+    "ucel": 1,
+    "typCesty": 1,
+    "dni": 5,
+    "veky": [
+      76
+    ],
+    "rodina": false,
+    "sport": false
+  },
+  "termin": {
+    "odchod": "15.12.2026",
+    "prichod": "19.12.2026"
+  },
+  "poistovne": {},
+  "netfinancie": {
+    "zistene": "2026-12-14T08:56:02.771Z",
+    "ponuky": [
+      {
+        "poistovna": "Allianz - Slovenská poisťovňa, a.s.",
+        "produkt": "Max",
+        "cena": 724
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Excelent",
+        "cena": 1103
+      },
+      {
+        "poistovna": "Union poisťovňa, a.s.",
+        "produkt": "Optimum",
+        "cena": 639
+      }
+    ]
+  }
+}
