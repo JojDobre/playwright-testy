@@ -14,7 +14,12 @@
 # Cenník = súbory ceny-poistovni/*.json v repozitári (obnovuješ ich lokálne
 # cez npm run test:vsetky a pushneš). Pravidlá: helpers/cennik.js → porovnajKarty.
 #
-# Výsledok: v behu dole „Artifacts“ → tabulka-report-<sada> (otvor index.html)
+# Výsledok: web (GitHub Pages) https://jojdobre.github.io/playwright-testy/
+#   – zoznam behov, pri každej sade počty a padnuté testy, klik = celý report
+#     so snímkami pádov (dá sa otvoriť aj na mobile, nič sa nesťahuje).
+#   Web je vetva gh-pages – vytvára ju job „zverejnenie“ (posledných 20 behov).
+#   Jednorazovo zapnúť: Settings → Pages → Source: Deploy from a branch → gh-pages / (root)
+#   Pozor: repozitár je verejný → aj web s reportmi je verejný.
 # Návod: info.md, časť „Automatické testy na GitHube“.
 
 name: Testy poistenie.sk
@@ -68,6 +73,7 @@ jobs:
     name: ${{ matrix.sada }}
     env:
       SADA: ${{ matrix.sada }}
+      TABULKA_SADA: ${{ matrix.sada }}   # názov sady v nadpise reportu
     steps:
       - uses: actions/checkout@v4
 
@@ -98,12 +104,67 @@ jobs:
             komplex)     npm run test:komplex ;;
           esac
 
-      - name: Uloženie reportov
+      # Tabuľkový report (so snímkami pádov) → job „zverejnenie“ ho dá na web
+      - name: Uloženie reportu
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: tabulka-report-${{ matrix.sada }}
-          path: |
-            tabulka-report/
-            playwright-report/
-          retention-days: 30
+          path: tabulka-report/
+          retention-days: 7
+
+      # Podrobný Playwright report (trace) len pri páde – na ladenie, netreba ho sťahovať
+      - name: Playwright report (len pri páde)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.sada }}
+          path: playwright-report/
+          retention-days: 7
+
+  # Reporty všetkých sád → web na GitHub Pages (vetva gh-pages)
+  zverejnenie:
+    needs: [plan, testy]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write     # push do vetvy gh-pages
+    concurrency:
+      group: zverejnenie-reportov
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Doterajší web
+        run: |
+          mkdir -p web
+          if git ls-remote --exit-code origin gh-pages >/dev/null; then
+            git fetch --depth=1 origin gh-pages
+            git archive FETCH_HEAD | tar -x -C web
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tabulka-report-*
+          path: nove
+
+      - name: Pridanie behu
+        env:
+          UDALOST: ${{ github.event_name }}
+          ODKAZ: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node reporters/stranky.js web nove "$(TZ=Europe/Bratislava date +%Y-%m-%d_%H%M)-${{ github.run_id }}" "$UDALOST" "$ODKAZ"
+
+      # Vetva gh-pages = len aktuálny web (jeden commit, staré verzie sa nehromadia)
+      - name: Zverejnenie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd web
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Reporty – beh ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" gh-pages
+          URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+          echo "### 📊 Výsledky: [$URL]($URL)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Výsledky: $URL"

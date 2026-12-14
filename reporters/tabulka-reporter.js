@@ -8,6 +8,12 @@
 //   ['./reporters/tabulka-reporter.js', { open: 'always' }]   // alebo 'never'
 // Otváranie sa dá vypnúť aj premennou prostredia TABULKA_OPEN=never.
 //
+// Snímky obrazovky padnutých testov sa skopírujú do tabulka-report/snimky/
+// a zobrazia v detaile riadku → report je jeden priečinok, ktorý sa dá
+// zverejniť (GitHub Pages) a otvoriť aj na mobile.
+// Vedľa index.html zapíše suhrn.json (počty) pre prehľadovú stránku behov.
+// TABULKA_SADA=kalkulacka → názov sady v nadpise (GitHub Actions).
+//
 // Vstupné dáta berie z príloh testu:
 //   scenar.json        – scenár (pridá ho test hneď na začiatku)
 //   ponuky.json        – ponuky z poistenie.sk (kalkulacka-scenare.spec.js)
@@ -44,7 +50,12 @@ function textChyby(chyba) {
   const sprava = bezFarieb(chyba.message || chyba.value || '');
   const riadky = sprava.split('\n');
   const koniec = riadky.findIndex(r => /^\s*(Call log:|at |\d+ \|)/.test(r));
-  return riadky.slice(0, koniec === -1 ? 12 : koniec).join('\n').trim();
+  // bez technického balastu expect(): „expect(received)…“, „Expected: true / Received: false“
+  // (pri vlastných správach testov nič nehovorí – správa už povie, čo je zle)
+  const vlastnaSprava = riadky.some(r => /^expect\(/.test(r.trim())) && !/^(Error: )?expect\(/.test(riadky[0]);
+  return riadky.slice(0, koniec === -1 ? 12 : koniec)
+    .filter(r => !vlastnaSprava || !/^\s*(expect\(|(Expected|Received):\s*(true|false|null|not null)\s*$)/.test(r))
+    .join('\n').replace(/^Error: /, '').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 // Do stĺpca „Dôvod“: prvý riadok každej chyby (celé znenie je v detaile)
@@ -64,6 +75,28 @@ class TabulkaReporter {
   onBegin(config) {
     this.rootDir = config.rootDir;
     this.zaciatok = new Date();
+    this.priecinok = path.resolve(this.rootDir ?? process.cwd(), this.outputFolder);
+    // staré snímky z predošlého behu preč
+    fs.rmSync(path.join(this.priecinok, 'snimky'), { recursive: true, force: true });
+  }
+
+  // Snímky (png, jpg) padnutého testu → tabulka-report/snimky/, vráti [{ nazov, subor }]
+  skopirujSnimky(test, result) {
+    const snimky = [];
+    let obrazky = result.attachments.filter(a => /^image\/(png|jpeg)$/.test(a.contentType));
+    // Automatická snímka Playwrightu („screenshot“, PNG ~1 MB na mobile) je navyše,
+    // ak test priložil vlastnú (JPEG celej stránky – helpers/mobil.js → prilozSnimku)
+    if (obrazky.some(a => a.name !== 'screenshot')) obrazky = obrazky.filter(a => a.name !== 'screenshot');
+    obrazky.forEach((a, i) => {
+      try {
+        const subor = `snimky/${test.id}-${result.retry}-${i}.${a.contentType === 'image/jpeg' ? 'jpg' : 'png'}`;
+        fs.mkdirSync(path.join(this.priecinok, 'snimky'), { recursive: true });
+        if (a.body) fs.writeFileSync(path.join(this.priecinok, subor), a.body);
+        else fs.copyFileSync(a.path, path.join(this.priecinok, subor));
+        snimky.push({ nazov: a.name, subor });
+      } catch { /* snímka chýba – report sa vytvorí aj bez nej */ }
+    });
+    return snimky;
   }
 
   onTestEnd(test, result) {
@@ -116,6 +149,8 @@ class TabulkaReporter {
       // kalkulacka-scenare.spec.js – porovnanie s cenníkom (ceny-poistovni/*.json)
       cennik: prilohy['cennik-porovnanie.json'] ?? null,
       pokus: result.retry,
+      // snímky len pri páde (aj pri známej chybe)
+      snimky: result.status === 'passed' && test.expectedStatus !== 'failed' ? [] : this.skopirujSnimky(test, result),
     });
   }
 
@@ -128,15 +163,34 @@ class TabulkaReporter {
     }));
     riadky.sort((a, b) => (a.subor + a.nazov + a.projekt).localeCompare(b.subor + b.nazov + b.projekt, 'sk', { numeric: true }));
 
-    const priecinok = path.resolve(this.rootDir ?? process.cwd(), this.outputFolder);
+    const priecinok = this.priecinok;
     fs.mkdirSync(priecinok, { recursive: true });
     const subor = path.join(priecinok, 'index.html');
+    const sada = process.env.TABULKA_SADA || '';
     fs.writeFileSync(subor, html({
       riadky,
-      zaciatok: this.zaciatok?.toLocaleString('sk-SK'),
+      sada,
+      zaciatok: this.zaciatok?.toLocaleString('sk-SK', { timeZone: 'Europe/Bratislava' }),
       trvanie: Math.round(result.duration / 1000),
       stav: result.status,
+      // na GitHube sa Playwright report nezverejňuje → bez odkazu
+      odkazPlaywright: !process.env.CI,
     }));
+    const pocet = stavy => riadky.filter(r => stavy.includes(r.vysledok)).length;
+    fs.writeFileSync(path.join(priecinok, 'suhrn.json'), JSON.stringify({
+      sada,
+      zaciatok: this.zaciatok?.toISOString(),
+      trvanie: Math.round(result.duration / 1000),
+      stav: result.status,
+      spolu: riadky.length,
+      presli: pocet(['passed']),
+      nepresli: pocet(['failed', 'timedOut', 'interrupted', 'opravene']),
+      zname: pocet(['znamaChyba']),
+      preskocene: pocet(['skipped']),
+      // padnuté testy (pre prehľadovú stránku)
+      pady: riadky.filter(r => ['failed', 'timedOut', 'interrupted', 'opravene'].includes(r.vysledok))
+        .map(r => ({ test: r.nazov, dovod: r.dovod.split('\n')[0] })),
+    }, null, 2));
     console.log(`\nTabuľka výsledkov: ${subor}`);
 
     if (this.open === 'always' && !process.env.CI) otvor(subor);
@@ -166,7 +220,8 @@ function html(data) {
 <html lang="sk">
 <head>
 <meta charset="utf-8">
-<title>Výsledky testov – poistenie.sk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Výsledky testov – poistenie.sk${data.sada ? ' – ' + data.sada : ''}</title>
 <style>
   body { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 13px; margin: 0; color: #222; background: #fff; }
   header { padding: 10px 14px; background: #217346; color: #fff; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
@@ -197,11 +252,52 @@ function html(data) {
   .nie { background: #ffc7ce; }
   .ano { background: #c6efce; }
   .skryte { display: none; }
+  .snimky { display: flex; flex-wrap: wrap; gap: 10px; }
+  .snimky figure { margin: 0; }
+  .snimky img { max-width: 420px; max-height: 600px; border: 1px solid #ccc; display: block; }
+  .snimky figcaption { font-size: 12px; color: #555; }
+  .nastroje a.spat { font-weight: 600; }
+  #karty { display: none; }
+  .karta { border-bottom: 1px solid #ddd; padding: 10px 12px; border-left: 5px solid #bbb; background: #fff; }
+  .karta.passed { border-left-color: #2e9e4f; }
+  .karta.failed, .karta.timedOut, .karta.interrupted, .karta.opravene { border-left-color: #c62828; background: #fff7f8; }
+  .karta.znamaChyba { border-left-color: #d89b00; }
+  .karta .hlava { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .karta .stav { margin-left: auto; font-weight: 600; white-space: nowrap; }
+  .karta.passed .stav { color: #006100; }
+  .karta.failed .stav, .karta.timedOut .stav, .karta.opravene .stav { color: #9c0006; }
+  .karta .popis { color: #444; margin-top: 2px; }
+  .karta .dovod { white-space: pre-wrap; color: #9c0006; margin-top: 4px; font-size: 13px; }
+  .karta .info { color: #555; margin-top: 4px; font-size: 13px; }
+  .karta .detail { margin-top: 8px; }
+  /* Mobil: namiesto tabuľky karty, väčšie písmo */
+  @media (max-width: 760px) {
+    body { font-size: 14px; }
+    header { padding: 8px 10px; gap: 6px; }
+    header h1 { font-size: 16px; width: 100%; }
+    .suhrn span { display: inline-block; margin: 0 8px 2px 0; }
+    .nastroje { padding: 6px 10px; }
+    .nastroje label { width: 100%; display: flex; gap: 6px; align-items: center; }
+    .nastroje input, .nastroje select { flex: 1; min-width: 0; }
+    .nastroje #csv, .nastroje .tip { display: none; }
+    .obal { display: none; }
+    #karty { display: block; overflow-x: hidden; }
+    .karta { min-width: 0; }
+    .karta .detail { overflow-x: auto; }
+    .karta .detail pre { overflow-wrap: anywhere; }
+    .mobil-skry { display: none; }
+    td { padding: 6px; }
+    td.dovod { max-width: 60vw; }
+    td.popis { max-width: 34vw; }
+    .detail pre { font-size: 12px; }
+    .snimky img { max-width: 100%; }
+    .detail table { display: block; overflow-x: auto; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>Výsledky testov – poistenie.sk</h1>
+  <h1>Výsledky testov – poistenie.sk${data.sada ? ' – ' + data.sada : ''}</h1>
   <div class="suhrn" id="suhrn"></div>
 </header>
 <div class="nastroje">
@@ -213,12 +309,16 @@ function html(data) {
   <label>Test: <select id="filtrSubor"><option value="">všetky</option></select></label>
   <label>Hľadať: <input id="hladat" placeholder="ID, krajina, poisťovňa, chyba…" size="34"></label>
   <button id="csv">Stiahnuť CSV (Excel)</button>
-  <a href="../playwright-report/index.html">Podrobný Playwright report</a>
-  <span style="color:#666">Klik na riadok = detail (chyby, ceny)</span>
+  ${data.odkazPlaywright ? '<a href="../playwright-report/index.html">Podrobný Playwright report</a>' : '<a class="spat" href="../../../">← Všetky behy</a>'}
+  <span class="tip" style="color:#666">Klik na riadok = detail (chyby, snímky, ceny)</span>
 </div>
 <div class="obal"><table id="tabulka"><thead></thead><tbody></tbody></table></div>
+<div id="karty"></div>
 <script>
 const DATA = ${json};
+// Na mobile sa tieto stĺpce skryjú (ostane ID, test, popis, výsledok, dôvod, cena)
+const MOBIL_SKRY = new Set(['poistovna', 'destinacia', 'typ', 'dni', 'termin', 'veky', 'osoby', 'rodina', 'sport', 'ucel', 'varovanie', 'trvanie']);
+const trieda = s => s[0] + (MOBIL_SKRY.has(s[0]) ? ' mobil-skry' : '');
 const STLPCE = [
   ['id', 'ID', r => r.scenar?.id ?? ''],
   ['test', 'Test', r => r.porovnanie ? (r.porovnanie.kalkulacky ? 'všetky poisťovne' : 'vs ' + r.porovnanie.kalkulacka)
@@ -281,8 +381,11 @@ document.getElementById('filtrSubor').innerHTML += subory.map(s => '<option>' + 
 
 function detail(r) {
   let h = '';
-  if (r.scenar) h += '<h3>Vstupné dáta</h3><pre>' + esc(JSON.stringify(r.scenar, null, 2)) + '</pre>';
   if (r.chyby.length) h += '<h3>Chyby (' + r.chyby.length + ')</h3>' + r.chyby.map(c => '<pre>' + esc(c) + '</pre>').join('');
+  if (r.snimky?.length) h += '<h3>Snímky obrazovky</h3><div class="snimky">' + r.snimky.map(x =>
+    '<figure><a href="' + esc(x.subor) + '" target="_blank"><img loading="lazy" src="' + esc(x.subor) + '" alt="' + esc(x.nazov) + '"></a>' +
+    '<figcaption>' + esc(x.nazov) + '</figcaption></figure>').join('') + '</div>';
+  if (r.scenar) h += '<h3>Vstupné dáta</h3><pre>' + esc(JSON.stringify(r.scenar, null, 2)) + '</pre>';
   if (r.varovania.length) h += '<h3>Varovania</h3>' + r.varovania.map(c => '<pre>' + esc(c) + '</pre>').join('');
   if (r.poznamky.length) h += '<h3>Poznámky</h3>' + r.poznamky.map(c => '<pre>' + esc(c) + '</pre>').join('');
   if (r.porovnanie?.kalkulacky) {
@@ -342,14 +445,36 @@ function vykresli() {
     riadky = [...riadky].sort((a, b) => String(f(a)).localeCompare(String(f(b)), 'sk', { numeric: true }) * triedenie.smer);
   }
 
+  // Mobil: karty (rovnaké dáta, detail po ťuknutí)
+  const sp = (r, k) => STLPCE.find(s => s[0] === k)[2](r);
+  document.getElementById('karty').innerHTML = riadky.map(r =>
+    '<div class="karta ' + r.vysledok + '" data-i="' + DATA.riadky.indexOf(r) + '">' +
+    '<div class="hlava"><b>' + esc(sp(r, 'id')) + '</b><span>' + esc(sp(r, 'test')) + '</span><span class="stav">' + esc(r.vysledokText) + '</span></div>' +
+    '<div class="popis">' + esc(sp(r, 'popis')) + '</div>' +
+    (r.dovod ? '<div class="dovod">' + esc(r.dovod) + '</div>' : '') +
+    (sp(r, 'cena') ? '<div class="info">' + esc(sp(r, 'cena')) + '</div>' : '') +
+    (r.varovania.length ? '<div class="info">⚠ ' + r.varovania.length + '× varovanie</div>' : '') +
+    '<div class="detail skryte"></div></div>').join('') || '<p style="padding:12px">Nič nevyhovuje filtru.</p>';
+
   document.querySelector('#tabulka thead').innerHTML = '<tr><th class="cislo">#</th>' + STLPCE.map(s =>
-    '<th data-s="' + s[0] + '">' + s[1] + (triedenie.stlpec === s[0] ? (triedenie.smer > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr>';
+    '<th class="' + trieda(s) + '" data-s="' + s[0] + '">' + s[1] + (triedenie.stlpec === s[0] ? (triedenie.smer > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr>';
   document.querySelector('#tabulka tbody').innerHTML = riadky.map((r, i) =>
     '<tr class="riadok ' + r.vysledok + '" data-i="' + DATA.riadky.indexOf(r) + '"><td class="cislo">' + (i + 1) + '</td>' +
-    STLPCE.map(s => '<td class="' + s[0] + '">' + esc(s[2](r)) + '</td>').join('') + '</tr>' +
+    STLPCE.map(s => '<td class="' + trieda(s) + '">' + esc(s[2](r)) + '</td>').join('') + '</tr>' +
     '<tr class="detail skryte"><td colspan="' + (STLPCE.length + 1) + '"></td></tr>').join('');
 }
 
+document.getElementById('karty').addEventListener('click', e => {
+  if (e.target.closest('.detail')) return; // klik do detailu (odkaz, snímka) ho nezavrie
+  const k = e.target.closest('.karta');
+  if (!k) return;
+  const d = k.querySelector('.detail');
+  if (d.classList.toggle('skryte') === false && !d.innerHTML) d.innerHTML = detail(DATA.riadky[k.dataset.i]);
+});
+// Na mobile najprv ukáž len to, čo neprešlo (ak niečo neprešlo)
+if (matchMedia('(max-width: 760px)').matches && DATA.riadky.some(r => ['failed', 'timedOut', 'interrupted', 'opravene'].includes(r.vysledok))) {
+  document.getElementById('filtrVysledok').value = 'neprešli';
+}
 document.querySelector('#tabulka thead').addEventListener('click', e => {
   const s = e.target.closest('th')?.dataset.s;
   if (!s) return;

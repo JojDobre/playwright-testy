@@ -248,10 +248,16 @@ async function skontrolujKarty(page, api, scenar, popis) {
 }
 
 // Snímka celej stránky; ak je príliš dlhá na jeden obrázok (> 32 767 px), len viditeľná časť zhora
+// Len keď test už má chybu (snímky pri každom teste robili report obrovským).
+// Všetky snímky: premenná SNIMKY=vzdy. Pri tvrdom páde urobí snímku aj Playwright
+// sám (screenshot: 'only-on-failure' v playwright.config.js).
 async function prilozSnimku(page, testInfo, meno) {
+  if (!testInfo.errors.length && (process.env.SNIMKY || '').toLowerCase() !== 'vzdy') return;
   await page.evaluate(() => window.scrollTo(0, 0));
-  const snimka = await page.screenshot({ fullPage: true }).catch(() => page.screenshot());
-  await testInfo.attach(meno, { contentType: 'image/png', body: snimka });
+  // JPEG – celá stránka na mobile má v PNG vyše 1 MB, v JPEG zlomok
+  const nastavenie = { type: 'jpeg', quality: 70 };
+  const snimka = await page.screenshot({ ...nastavenie, fullPage: true }).catch(() => page.screenshot(nastavenie));
+  await testInfo.attach(meno.replace(/\.png$/, '.jpg'), { contentType: 'image/jpeg', body: snimka });
 }
 
 module.exports = {

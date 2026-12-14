@@ -78,8 +78,8 @@ function testyPC(nazov, { browserName, zariadenie: meno, channel }) {
 
         const karty = await m.skontrolujKarty(page, api, scenar, nazov);
         console.log(`${scenar.id} – PC ${nazov}: ${karty.length} ponúk`);
-        await m.prilozSnimku(page, testInfo, 'pc.png');
         await porovnajSCennikom(page, api, scenar, karty, testInfo);
+        await m.prilozSnimku(page, testInfo, 'pc.png'); // len pri chybe
       });
     }
   });
@@ -112,8 +112,8 @@ function testyMobil(nazov, { browserName, zariadenie: meno, typ }) {
 
         const karty = await m.skontrolujKarty(page, api, scenar, meno);
         console.log(`${scenar.id} – ${meno}: ${karty.length} ponúk`);
-        await m.prilozSnimku(page, testInfo, 'mobil.png');
         await porovnajSCennikom(page, api, scenar, karty, testInfo);
+        await m.prilozSnimku(page, testInfo, 'mobil.png'); // len pri chybe
       });
     }
   });

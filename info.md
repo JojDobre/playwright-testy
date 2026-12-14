@@ -193,7 +193,14 @@ Súbor `.github/workflows/testy.yml`. Beží na serveroch GitHubu (Linux, bez ok
   - `validacia` – validácia kroku 1 a 3 (bez cenníka)
 - **Cenník** berie GitHub z repozitára (`ceny-poistovni/`) → pred pondelkom ho obnov lokálne (`npm run test:vsetky` alebo len TOP: `npx playwright test --project=poistenie porovnanie-vsetky -g "TOP-"`) a pushni.
 - **Ručne**: na GitHube záložka **Actions** → vľavo **Testy poistenie.sk** → vpravo **Run workflow** → vyber sadu (`tyzdenne`, `kalkulacka`, `prehliadace`, `mobil`, `validacia`, `zariadenia`, `komplex`) → **Run workflow**.
-- **Výsledok**: klikni na beh → dole **Artifacts** → `tabulka-report-<sada>` (zip, 30 dní) → rozbaľ → `tabulka-report/index.html`.
+- **Výsledky na webe** (aj na mobile, nič sa nesťahuje): **https://jojdobre.github.io/playwright-testy/**
+  - zoznam behov (posledných 20), pri každej sade počet prešlých / neprešlých a zoznam pádov
+  - klik na sadu = celý report; na mobile karty namiesto tabuľky, predvolene len to, čo neprešlo
+  - klik na test = detail: chyby, **snímka obrazovky** (len pri páde), porovnanie s cenníkom
+  - odkaz je aj v behu na GitHube (Summary)
+  - **raz treba zapnúť**: po prvom behu na GitHube → **Settings → Pages → Source: Deploy from a branch → `gh-pages` / `(root)` → Save** (o minútu je web hore)
+  - web je verejný (ako repozitár) – sú tam len výsledky testov dev webu, žiadne heslá
+- Podrobný Playwright report (trace) sa ukladá len pri páde: beh → **Artifacts** → `playwright-report-<sada>` (7 dní).
 - Zlyhaný beh = červený krížik a GitHub pošle e-mail (nastavenie: profil → Settings → Notifications → Actions).
 - Na GitHube sa padnutý test raz zopakuje (`retries`), lokálne nie.
 - **Európska** a weby poisťovní (porovnania) môžu GitHub blokovať rovnako ako cloud → porovnania cien spúšťaj lokálne.
