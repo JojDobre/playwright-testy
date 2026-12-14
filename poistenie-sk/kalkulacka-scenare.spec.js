@@ -151,6 +151,8 @@ async function porovnajSCennikom(page, api, scenar, ponuky, testInfo) {
   const { data, problem } = cennik.nacitaj(scenar);
   if (!data) {
     testInfo.annotations.push({ type: 'varovanie', description: problem });
+    await testInfo.attach('cennik-porovnanie.json', { contentType: 'application/json',
+      body: JSON.stringify({ subor: `ceny-poistovni/${scenar.id}.json`, problem, tabulka: [] }, null, 2) });
     return;
   }
 
@@ -194,6 +196,9 @@ async function porovnajSCennikom(page, api, scenar, ponuky, testInfo) {
         const tolerancia = zapis.tolerancia ?? 0;
         const sedi = p.cena != null && Math.abs(p.cena - web.cena) <= tolerancia;
         riadok.zhoda = sedi ? 'áno' : 'NIE';
+        // samostatný krok → v UI aj v Playwright reporte je vidieť každú porovnanú cenu
+        await test.step(`${sedi ? '✔' : '✘'} ${p.api.poistovna} – ${p.api.produkt}: poistenie.sk ${k.formatCeny(p.cena)}` +
+          ` vs cenník ${k.formatCeny(web.cena)}`, async () => {});
         expect.soft(sedi, `${p.api.poistovna} – ${p.api.produkt}: poistenie.sk ${k.formatCeny(p.cena)} vs ` +
           `cenník ${zapis.kalkulacka} ${k.formatCeny(web.cena)} (${cennik.popisVeku(zapis)})` +
           (tolerancia ? `, povolený rozdiel ${tolerancia} ct` : '')).toBe(true);
@@ -209,6 +214,8 @@ async function porovnajSCennikom(page, api, scenar, ponuky, testInfo) {
       if (cennik.platny(nfZapis)) {
         riadok.netfinancie = `${k.formatCeny(nfPonuka.cena)} (${cennik.popisVeku(nfZapis)})`;
         riadok['zhoda netfinancie'] = nfPonuka.cena === p.cena ? 'áno' : 'NIE';
+        await test.step(`${nfPonuka.cena === p.cena ? '✔' : '⚠'} netfinancie: ${p.api.poistovna} – ${p.api.produkt}: ` +
+          `poistenie.sk ${k.formatCeny(p.cena)} vs ${k.formatCeny(nfPonuka.cena)}`, async () => {});
       } else {
         stare.add(`netfinancie ${cennik.popisVeku(nfZapis)}`);
       }
@@ -218,7 +225,8 @@ async function porovnajSCennikom(page, api, scenar, ponuky, testInfo) {
 
   console.log(`\n----- ${scenar.id} – porovnanie s cenníkom (ceny-poistovni/${scenar.id}.json) -----`);
   console.table(tabulka);
-  await testInfo.attach('cennik-porovnanie.json', { contentType: 'application/json', body: JSON.stringify(tabulka, null, 2) });
+  await testInfo.attach('cennik-porovnanie.json', { contentType: 'application/json',
+    body: JSON.stringify({ subor: `ceny-poistovni/${scenar.id}.json`, problem: null, tabulka }, null, 2) });
 
   const porovnane = tabulka.filter(r => r.zhoda !== '—').length;
   const nfPorovnane = tabulka.filter(r => r['zhoda netfinancie'] !== '—').length;

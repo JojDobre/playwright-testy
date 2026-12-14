@@ -65,7 +65,7 @@ Aby sa nevolali weby poisťovní pri každom teste:
    - cenník chýba, je starší ako 7 dní alebo je pre iné zadanie scenára → **varovanie** (treba obnoviť krokom 1)
 - Platnosť zmeníš: `$env:CENNIK_PLATNOST_DNI="14"`; porovnanie s cenníkom vypneš: `$env:CENNIK="vypnuty"`.
 - Keď poisťovňa na webe zlyhá, v cenníku ostane jej staršia cena (každá poisťovňa má vlastný dátum `zistene`).
-- V reporte je príloha `cennik-porovnanie.json` s tabuľkou porovnania.
+- **Kde to vidieť**: v tabuľkovom reporte stĺpec *Cena / zhoda* („cenník 3/3 · netfinancie 1/1“ alebo „cenník chýba“), po kliknutí na riadok tabuľka *Porovnanie s cenníkom*. V UI / Playwright reporte krok *Kontrola: ceny z cenníka poisťovní* s riadkom ✔ / ✘ pre každú cenu.
 
 ### `validacia.spec.js` – validácia formulára (krok 1 aj krok 3)
 40 testov. **Krok 1** – 31 testov (skupiny „Validácia – …“), ceny nenačítava:
