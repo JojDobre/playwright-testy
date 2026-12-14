@@ -12,12 +12,19 @@
 //   testyKomplex KomplexTestMobile – malý telefón, otočenie, systémové
 //                nastavenia, skutočná klávesnica (Android alebo iOS)
 //
-// Ceny sa tu NEporovnávajú – ide o to, či web funguje na danom zariadení.
+// PC a mobily (TOP 20) porovnávajú karty aj s cenníkom poisťovní
+// (ceny-poistovni/<ID>.json – helpers/cennik.js → porovnajKarty):
+// zobrazené poisťovne aj ceny. Vypnutie: CENNIK=vypnuty. Komplex ceny neporovnáva.
 
 const { test, expect, devices } = require('@playwright/test');
 const scenare = require('../data/scenare'); // TOP 20
 const k = require('./kalkulacka');
 const m = require('./mobil');
+const cennik = require('./cennik');
+
+const POROVNAVAJ_S_CENNIKOM = (process.env.CENNIK || '').toLowerCase() !== 'vypnuty';
+const porovnajSCennikom = (page, api, scenar, karty, testInfo) => POROVNAVAJ_S_CENNIKOM &&
+  test.step('Kontrola: poisťovne a ceny z cenníka', () => cennik.porovnajKarty(page, api, scenar, karty, testInfo));
 
 // Telefón „je“ na Slovensku: jazyk, časové pásmo a poloha (Bratislava)
 const LOKALITA = {
@@ -72,6 +79,7 @@ function testyPC(nazov, { browserName, zariadenie: meno, channel }) {
         const karty = await m.skontrolujKarty(page, api, scenar, nazov);
         console.log(`${scenar.id} – PC ${nazov}: ${karty.length} ponúk`);
         await m.prilozSnimku(page, testInfo, 'pc.png');
+        await porovnajSCennikom(page, api, scenar, karty, testInfo);
       });
     }
   });
@@ -105,6 +113,7 @@ function testyMobil(nazov, { browserName, zariadenie: meno, typ }) {
         const karty = await m.skontrolujKarty(page, api, scenar, meno);
         console.log(`${scenar.id} – ${meno}: ${karty.length} ponúk`);
         await m.prilozSnimku(page, testInfo, 'mobil.png');
+        await porovnajSCennikom(page, api, scenar, karty, testInfo);
       });
     }
   });

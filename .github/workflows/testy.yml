@@ -2,36 +2,69 @@
 # Automatické testy poistenie.sk na GitHube (GitHub Actions)
 # =============================================================
 # Spúšťa sa:
-#   • každú noc (validácia + TOP 20) – viď „schedule“
+#   • každú noc z nedele na pondelok (sada „tyzdenne“) – viď „schedule“
 #   • ručne: záložka Actions → „Testy poistenie.sk“ → Run workflow → vybrať sadu
-# Výsledok: v behu dole „Artifacts“ → tabulka-report (otvor index.html)
+#
+# Týždenná sada = 4 samostatné behy naraz (každý má vlastný report):
+#   kalkulacka   kalkulacka-scenare, TOP 20          + porovnanie s cenníkom
+#   prehliadace  PC: Chrome, Firefox, Safari, Edge   + porovnanie s cenníkom
+#   mobil        telefón Android + iOS, TOP 20       + porovnanie s cenníkom
+#   validacia    validácia formulára (krok 1 aj 3)   – bez cenníka
+#
+# Cenník = súbory ceny-poistovni/*.json v repozitári (obnovuješ ich lokálne
+# cez npm run test:vsetky a pushneš). Pravidlá: helpers/cennik.js → porovnajKarty.
+#
+# Výsledok: v behu dole „Artifacts“ → tabulka-report-<sada> (otvor index.html)
 # Návod: info.md, časť „Automatické testy na GitHube“.
 
 name: Testy poistenie.sk
 
 on:
   schedule:
-    - cron: '17 1 * * *'   # každý deň o 1:17 UTC (2:17 / 3:17 v Bratislave)
+    - cron: '17 0 * * 1'   # pondelok 0:17 UTC = 1:17 v zime / 2:17 v lete v Bratislave
   workflow_dispatch:
     inputs:
       sada:
         description: 'Ktoré testy spustiť'
         type: choice
-        default: nocne
+        default: tyzdenne
         options:
-          - nocne         # validácia + TOP 20
+          - tyzdenne      # kalkulacka + prehliadace + mobil + validacia
+          - kalkulacka    # kalkulacka-scenare TOP 20
+          - prehliadace   # PC: Chrome, Firefox, Safari, Edge (TOP 20)
+          - mobil         # telefón Android + iOS (TOP 20)
           - validacia
-          - top20
-          - prehliadace   # PC: Chrome, Firefox, Safari, Edge
-          - zariadenia    # mobily + tablety
+          - zariadenia    # telefóny + tablety
           - komplex       # KomplexTestMobile
 
 jobs:
+  # Rozdelí vybranú sadu na samostatné behy
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      sady: ${{ steps.plan.outputs.sady }}
+    steps:
+      - id: plan
+        env:
+          SADA: ${{ inputs.sada || 'tyzdenne' }}
+        run: |
+          if [ "$SADA" = "tyzdenne" ]; then
+            echo 'sady=["kalkulacka","prehliadace","mobil","validacia"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "sady=[\"$SADA\"]" >> "$GITHUB_OUTPUT"
+          fi
+
   testy:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    strategy:
+      fail-fast: false   # pád jednej sady nezastaví ostatné
+      matrix:
+        sada: ${{ fromJSON(needs.plan.outputs.sady) }}
+    name: ${{ matrix.sada }}
     env:
-      SADA: ${{ inputs.sada || 'nocne' }}
+      SADA: ${{ matrix.sada }}
     steps:
       - uses: actions/checkout@v4
 
@@ -47,17 +80,17 @@ jobs:
         run: |
           case "$SADA" in
             prehliadace) npx playwright install --with-deps chromium firefox webkit msedge ;;
-            zariadenia|komplex) npx playwright install --with-deps chromium webkit ;;
+            mobil|zariadenia|komplex) npx playwright install --with-deps chromium webkit ;;
             *) npx playwright install --with-deps chromium ;;
           esac
 
-      - name: Testy (${{ env.SADA }})
+      - name: Testy (${{ matrix.sada }})
         run: |
           case "$SADA" in
-            nocne)       npx playwright test --project=poistenie validacia kalkulacka-scenare -g "validácia|Validácia|TOP-" ;;
-            validacia)   npx playwright test --project=poistenie validacia ;;
-            top20)       npx playwright test --project=poistenie kalkulacka-scenare -g "TOP-" ;;
+            kalkulacka)  npx playwright test --project=poistenie kalkulacka-scenare -g "TOP-" ;;
             prehliadace) npm run test:prehliadace ;;
+            mobil)       npx playwright test --project=poistenie mobil-telefon-android mobil-telefon-ios ;;
+            validacia)   npx playwright test --project=poistenie validacia ;;
             zariadenia)  npm run test:zariadenia ;;
             komplex)     npm run test:komplex ;;
           esac
@@ -66,8 +99,8 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: tabulka-report-${{ env.SADA }}
+          name: tabulka-report-${{ matrix.sada }}
           path: |
             tabulka-report/
             playwright-report/
-          retention-days: 14
+          retention-days: 30

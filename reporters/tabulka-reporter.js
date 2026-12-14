@@ -259,7 +259,9 @@ function cennikSuhrn(r) {
   if (!c) return '';
   if (c.problem) return 'cenník chýba';
   const pocet = s => { const x = c.tabulka.filter(t => t[s] === 'áno' || t[s] === 'NIE'); return x.filter(t => t[s] === 'áno').length + '/' + x.length; };
-  return 'cenník ' + pocet('zhoda') + ' · netfinancie ' + pocet('zhoda netfinancie');
+  const chyba = (c.chybajuce ?? []).filter(x => x.chyba).map(x => x.znacka);
+  return 'cenník ' + pocet('zhoda') + ' · netfinancie ' + pocet('zhoda netfinancie') +
+    (chyba.length ? ' · CHÝBA ' + chyba.join(', ') : '') + (c.navyse?.length ? ' · navyše ' + c.navyse.join(', ') : '');
 }
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -308,6 +310,8 @@ function detail(r) {
   if (r.cennik) {
     h += '<h3>Porovnanie s cenníkom (' + esc(r.cennik.subor) + ')</h3>';
     if (r.cennik.problem) h += '<pre>' + esc(r.cennik.problem) + '</pre>';
+    for (const x of r.cennik.chybajuce ?? []) h += '<pre class="' + (x.chyba ? 'nie' : '') + '">' + esc(x.text) + '</pre>';
+    if (r.cennik.navyse?.length) h += '<pre>Navyše (nie sú v cenníku): ' + esc(r.cennik.navyse.join(', ')) + '</pre>';
     else {
       const kluce = Object.keys(r.cennik.tabulka[0] ?? {});
       const farba = v => v === 'áno' ? ' class="ano"' : v === 'NIE' ? ' class="nie"' : '';

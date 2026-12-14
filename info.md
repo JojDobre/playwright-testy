@@ -59,13 +59,17 @@ Pre každý scenár zoberie **všetky poisťovne**, ktoré sa na poistenie.sk zo
 ### Cenník poisťovní (`ceny-poistovni/`)
 Aby sa nevolali weby poisťovní pri každom teste:
 1. `npm run test:vsetky` (lokálne, raz za čas) → uloží ceny poisťovní do `ceny-poistovni/TOP-001.json` …
-2. `kalkulacka-scenare` potom pre rovnaký scenár porovná ceny z kroku 2 s cenníkom – **bez volania poisťovní**.
-   - cena poisťovne (Allianz, Európska, Union 250k / 1M / skutočné) iná ako v cenníku → **test spadne**
-   - netfinancie (aj AXA) iná → len **varovanie**
-   - cenník chýba, je starší ako 7 dní alebo je pre iné zadanie scenára → **varovanie** (treba obnoviť krokom 1)
+2. `kalkulacka-scenare`, **PC prehliadače** (`pc/`) a **mobily / tablety** (`mobil/`) potom pre rovnaký scenár porovnajú karty v kroku 2 s cenníkom – **bez volania poisťovní** (pravidlá: `helpers/cennik.js` → `porovnajKarty`):
+   - **poisťovne**: každá poisťovňa z cenníka (web poisťovne aj netfinancie), ktorú poistenie.sk predáva, sa musí zobraziť → ak chýba, **test spadne**
+     - výnimka: poistenie.sk API samo vráti, že produkt pre zadanie neponúka (napr. Allianz / Európska „does not offer family insurance“ pri rodine) → len **varovanie**
+     - poisťovňa **navyše** (nie je v cenníku) → **varovanie**
+   - **ceny**: iná cena ako web poisťovne (Allianz, Európska, Union 250k / 1M / skutočné) alebo netfinancie (aj AXA) → **test spadne** (netfinancie len ako varovanie: `$env:CENNIK_NETFINANCIE="varovanie"`)
+   - cenník **chýba** alebo je pre iné zadanie scenára → **test spadne** (spusti krok 1)
+   - cenník **starší ako 7 dní** → porovná sa aj tak, s **varovaním**
+- Validácie a komplex s cenníkom neporovnávajú.
 - Platnosť zmeníš: `$env:CENNIK_PLATNOST_DNI="14"`; porovnanie s cenníkom vypneš: `$env:CENNIK="vypnuty"`.
 - Keď poisťovňa na webe zlyhá, v cenníku ostane jej staršia cena (každá poisťovňa má vlastný dátum `zistene`).
-- **Kde to vidieť**: v tabuľkovom reporte stĺpec *Cena / zhoda* („cenník 3/3 · netfinancie 1/1“ alebo „cenník chýba“), po kliknutí na riadok tabuľka *Porovnanie s cenníkom*. V UI / Playwright reporte krok *Kontrola: ceny z cenníka poisťovní* s riadkom ✔ / ✘ pre každú cenu.
+- **Kde to vidieť**: v tabuľkovom reporte stĺpec *Cena / zhoda* („cenník 3/3 · netfinancie 1/1 · CHÝBA AXA · navyše …“ alebo „cenník chýba“), po kliknutí na riadok tabuľka *Porovnanie s cenníkom*. V UI / Playwright reporte krok *Kontrola: poisťovne a ceny z cenníka* – očakávané / zobrazené poisťovne a riadok ✔ / ✘ pre každú cenu.
 
 ### `validacia.spec.js` – validácia formulára (krok 1 aj krok 3)
 40 testov. **Krok 1** – 31 testov (skupiny „Validácia – …“), ceny nenačítava:
@@ -95,11 +99,11 @@ Chrome, Firefox, Safari (WebKit – na Windows najbližšie k Safari) a Edge (po
 - skontroluje, že nič nevytŕča do strany,
 - každá karta je viditeľná, celá v okne, má cenu a tlačidlo „Poistiť online“,
 - do reportu pridá snímku stránky a verziu prehliadača.
-Ceny neporovnáva – ide o to, či web funguje rovnako všade.
+Ako na webe funguje všade + **porovnanie kariet s cenníkom** (poisťovne aj ceny, viď Cenník poisťovní).
 
 ### `mobil/` – TOP 20 na telefóne a tablete
 Telefóny: Pixel 7 (Android, Chrome), iPhone 14 (iOS, Safari). Tablety: Galaxy Tab S9, iPad 7. gen.
-Nastaví prostredie (telefón: 4G + 4× pomalší procesor; tablet: Wi-Fi + 2×), vyplní krok 1 **dotykom**, skontroluje že nič nevytŕča do strán, načíta ponuky a **zmeria čas**, skontroluje každú kartu (viditeľná, na šírku sa zmestí, cena, celé tlačidlo „Poistiť online“) a priloží snímku. Ceny neporovnáva.
+Nastaví prostredie (telefón: 4G + 4× pomalší procesor; tablet: Wi-Fi + 2×), vyplní krok 1 **dotykom**, skontroluje že nič nevytŕča do strán, načíta ponuky a **zmeria čas**, skontroluje každú kartu (viditeľná, na šírku sa zmestí, cena, celé tlačidlo „Poistiť online“) a priloží snímku. Nakoniec **porovná karty s cenníkom** (poisťovne aj ceny).
 
 ### `komplex/` – KomplexTestMobile, náročnejšie mobilné situácie (Android aj iOS)
 Predvolene 5 scenárov (TOP-001, 002, 004, 011, 014), s `KOMPLEX_SCENARE=top20` všetkých 20. Každý v 4 variantoch:
@@ -182,14 +186,19 @@ Firefox a Safari (WebKit) treba raz nainštalovať: `npx playwright install fire
 ## Automatické testy na GitHube
 Súbor `.github/workflows/testy.yml`. Beží na serveroch GitHubu (Linux, bez okna prehliadača).
 
-- **Každú noc** (~2:17 / 3:17 v Bratislave) sa spustí **validácia + TOP 20**.
-- **Ručne**: na GitHube záložka **Actions** → vľavo **Testy poistenie.sk** → vpravo **Run workflow** → vyber sadu (`nocne`, `validacia`, `top20`, `prehliadace`, `zariadenia`, `komplex`) → **Run workflow**.
-- **Výsledok**: klikni na beh → dole **Artifacts** → `tabulka-report-…` (zip) → rozbaľ → `tabulka-report/index.html`.
+- **Každý pondelok v noci** (~1:17 v zime / 2:17 v lete) sa spustí sada **`tyzdenne`** = 4 behy naraz, každý s vlastným reportom:
+  - `kalkulacka` – kalkulacka-scenare TOP 20 + cenník
+  - `prehliadace` – PC Chrome, Firefox, Safari, Edge (TOP 20) + cenník
+  - `mobil` – telefón Android + iOS (TOP 20) + cenník
+  - `validacia` – validácia kroku 1 a 3 (bez cenníka)
+- **Cenník** berie GitHub z repozitára (`ceny-poistovni/`) → pred pondelkom ho obnov lokálne (`npm run test:vsetky` alebo len TOP: `npx playwright test --project=poistenie porovnanie-vsetky -g "TOP-"`) a pushni.
+- **Ručne**: na GitHube záložka **Actions** → vľavo **Testy poistenie.sk** → vpravo **Run workflow** → vyber sadu (`tyzdenne`, `kalkulacka`, `prehliadace`, `mobil`, `validacia`, `zariadenia`, `komplex`) → **Run workflow**.
+- **Výsledok**: klikni na beh → dole **Artifacts** → `tabulka-report-<sada>` (zip, 30 dní) → rozbaľ → `tabulka-report/index.html`.
 - Zlyhaný beh = červený krížik a GitHub pošle e-mail (nastavenie: profil → Settings → Notifications → Actions).
 - Na GitHube sa padnutý test raz zopakuje (`retries`), lokálne nie.
 - **Európska** a weby poisťovní (porovnania) môžu GitHub blokovať rovnako ako cloud → porovnania cien spúšťaj lokálne.
 - Repozitár je **verejný** → výsledky behov a reporty môže vidieť ktokoľvek. Nedávaj do testov heslá ani interné údaje.
-- Nočný beh vypneš: Actions → Testy poistenie.sk → `···` → **Disable workflow**.
+- Týždenný beh vypneš: Actions → Testy poistenie.sk → `···` → **Disable workflow**.
 
 ## Známe pády (nie sú chybou testov)
 - **TOP-017** – Groupama sa na poistenie.sk nezobrazí (padá na PC vo všetkých prehliadačoch, na mobile aj tablete).

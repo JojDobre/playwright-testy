@@ -59,6 +59,10 @@ function sledujApi(page) {
     nedostupne: new Map(),// produkty, ktoré pre zadanie neplatia (HTTP 422)
     konzola: [],          // chyby z konzoly prehliadača
     zaseknute: [],        // karty, ktoré sa stále načítavajú, hoci ich API zlyhalo
+    // Katalóg poistenie.sk (GET /api/products a /api/providers pri načítaní stránky):
+    // produktId → { id, produkt, poistovna, typyCesty, rodina }
+    produkty: new Map(),
+    poskytovatelia: new Map(), // providerId → názov poisťovne
 
     // Vymaže výsledky pred novým výpočtom (napr. po zapnutí športov)
     vymaz() {
@@ -108,6 +112,27 @@ function sledujApi(page) {
     } finally {
       stav.cakajuce--;
     }
+  });
+
+  // Katalóg produktov a poisťovní – z neho test vie, ktoré poisťovne poistenie.sk predáva
+  const katalog = { produkty: null };
+  const doplnKatalog = () => {
+    if (!katalog.produkty) return;
+    for (const p of katalog.produkty) {
+      stav.produkty.set(String(p.id), {
+        id: String(p.id), produkt: p.name, poistovna: stav.poskytovatelia.get(String(p.providerId)) ?? null,
+        typyCesty: p.travelTypeIds ?? [], rodina: p.familySupported ?? null,
+      });
+    }
+  };
+  page.on('response', async odpoved => {
+    const url = odpoved.url();
+    if (!/\/api\/(products|providers)(\?|$)/.test(url) || odpoved.request().method() !== 'GET') return;
+    const telo = await odpoved.json().catch(() => null);
+    if (!Array.isArray(telo)) return;
+    if (/\/api\/providers/.test(url)) for (const p of telo) stav.poskytovatelia.set(String(p.id), p.name);
+    else katalog.produkty = telo;
+    doplnKatalog();
   });
 
   page.on('requestfailed', request => {
