@@ -41,7 +41,7 @@ Mobily, tablety a PC majú slovenský jazyk a časovú zónu Bratislava (mobily 
 ## Testy
 
 ### `kalkulacka-scenare.spec.js` – základný funkčný test kalkulačky
-TOP 20 + rozšírené scenáre: vyplní krok 1, počká na ceny všetkých poisťovní a overí ich voči odpovedi API (ak sa cieľová nenačíta, raz klikne „Skúsiť znova“), pri športe zapne pripoistenie športov a skontroluje, že sa zobrazila cieľová poisťovňa s cenou. **Ceny nikam neporovnáva.**
+TOP 20 + rozšírené scenáre: vyplní krok 1, počká na ceny všetkých poisťovní a overí ich voči odpovedi API (ak sa cieľová nenačíta, raz klikne „Skúsiť znova“), pri športe zapne pripoistenie športov a skontroluje, že sa zobrazila cieľová poisťovňa s cenou. Ceny **nevolá** na weby poisťovní – porovná ich s **cenníkom** (`ceny-poistovni/`, pozri nižšie).
 
 ### `porovnanie-kalkulacky.spec.js` – poistenie.sk vs. kalkulačka *cieľovej* poisťovne scenára
 - **AXA** – dočasne cez **netfinancie.sk** (prepínač `AXA_CEZ_NETFINANCIE = true`)
@@ -53,6 +53,18 @@ Pre každý scenár zoberie **všetky poisťovne**, ktoré sa na poistenie.sk zo
 - **Union**: porovnávajú sa liečebné náklady pri krytí 250 000 € / 1 000 000 € / skutočné náklady – test na karte poistenie.sk prepne krytie a potom ho vráti. Predvolené 100 000 € Union na webe nemá → „web nemá“. Celoročné Union sa preskakuje (web pýta e-mail a telefón).
 - **AXA** – len s netfinancie.
 - Keď jedna kalkulačka zlyhá (napr. captcha), test nespadne celý – ostatné sa porovnajú ďalej.
+- Všetky zistené ceny poisťovní (aj netfinancie) **uloží do cenníka** `ceny-poistovni/<ID scenára>.json`.
+
+### Cenník poisťovní (`ceny-poistovni/`)
+Aby sa nevolali weby poisťovní pri každom teste:
+1. `npm run test:vsetky` (lokálne, raz za čas) → uloží ceny poisťovní do `ceny-poistovni/TOP-001.json` …
+2. `kalkulacka-scenare` potom pre rovnaký scenár porovná ceny z kroku 2 s cenníkom – **bez volania poisťovní**.
+   - cena poisťovne (Allianz, Európska, Union 250k / 1M / skutočné) iná ako v cenníku → **test spadne**
+   - netfinancie (aj AXA) iná → len **varovanie**
+   - cenník chýba, je starší ako 7 dní alebo je pre iné zadanie scenára → **varovanie** (treba obnoviť krokom 1)
+- Platnosť zmeníš: `$env:CENNIK_PLATNOST_DNI="14"`; porovnanie s cenníkom vypneš: `$env:CENNIK="vypnuty"`.
+- Keď poisťovňa na webe zlyhá, v cenníku ostane jej staršia cena (každá poisťovňa má vlastný dátum `zistene`).
+- V reporte je príloha `cennik-porovnanie.json` s tabuľkou porovnania.
 
 ### `validacia.spec.js` – validácia formulára (krok 1 aj krok 3)
 40 testov. **Krok 1** – 31 testov (skupiny „Validácia – …“), ceny nenačítava:
@@ -146,7 +158,7 @@ Otvorí Playwright UI so **všetkými** testami poistenie.sk (540): kalkulačka,
 | **všetko v UI** | `npm run ui` |
 | kalkulačka (funkčný test) | `npm run test:kalkulacka` |
 | porovnanie s cieľovou kalkulačkou | `npm run test:porovnanie:ui` |
-| porovnanie so všetkými | `npm run test:vsetky:ui` |
+| porovnanie so všetkými (+ obnoví cenník) | `npm run test:vsetky:ui` |
 | validácia formulára (krok 1 aj 3) | `npm run test:validacia:ui` |
 | len krok 3 | `npx playwright test validacia -g "Validácia kroku 3"` |
 | prehliadače na PC | `npm run test:prehliadace:ui` |

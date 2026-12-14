@@ -7,6 +7,9 @@
 //   2. pre KAŽDÚ poisťovňu, ktorá sa zobrazila a má online kalkulačku
 //      (Allianz, Európska, Union), vypočíta cenu na jej webe a porovná ju
 //   3. všetky ceny porovná aj s porovnávačom netfinancie.sk
+//   4. ceny z webov poisťovní a netfinancie uloží do cenníka
+//      ceny-poistovni/<ID>.json (helpers/cennik.js) – kalkulacka-scenare.spec.js
+//      s ním potom porovnáva ceny bez volania na poisťovne
 //
 // AXA: zatiaľ sa porovnáva LEN s netfinancie.sk (web AXA má iné zľavy –
 //      na poistenie.sk −50 %, na webe AXA −30 % – a prepočet nesedel).
@@ -36,6 +39,7 @@ const allianz = require('./helpers/allianz');
 const europska = require('./helpers/europska');
 const union = require('./helpers/union');
 const nf = require('./helpers/netfinancie');
+const cennik = require('./helpers/cennik');
 
 const NETFINANCIE_ROZDIEL_JE_CHYBA = false;
 const TOLERANCIA = 0; // centy – povolený rozdiel ceny s webom poisťovne
@@ -100,6 +104,7 @@ test.describe('Porovnanie cien – poistenie.sk vs všetky poisťovne a netfinan
       // ---------- 2. weby poisťovní ----------
       const riadky = [];      // jeden riadok = jeden produkt
       const kalkulacky = [];  // stav každej kalkulačky
+      const doCenniku = {};   // ceny z webov poisťovní → ceny-poistovni/<ID>.json
       const znackyNaPoistenie = [...new Set(ponuky.map(p => p.znacka))];
 
       for (const znacka of znackyNaPoistenie) {
@@ -147,6 +152,16 @@ test.describe('Porovnanie cien – poistenie.sk vs všetky poisťovne a netfinan
           await stranka.close().catch(() => {});
         }
 
+        // Do cenníka – cena, ktorú má mať poistenie.sk (podľa webu poisťovne)
+        if (ceny) {
+          doCenniku[znacka] = {
+            poistovna, kalkulacka: kal.nazov, popis: kal.popis,
+            ceny: Object.fromEntries(Object.entries(ceny)
+              .filter(([, c]) => c != null)
+              .map(([kl, c]) => [kl, { produkt: mojeh.find(p => p.kluc === kl)?.produkt ?? kl, cena: kal.ocakavana(c) }])),
+          };
+        }
+
         // Produkty z oboch strán (bez tých, ktoré nemajú cenu ani na jednej strane)
         const kluce = [...new Set([...mojeh.map(p => p.kluc), ...Object.keys(ceny ?? {})])]
           .filter(kl => mojeh.some(p => p.kluc === kl && p.cena != null) || ceny?.[kl] != null);
@@ -178,7 +193,19 @@ test.describe('Porovnanie cien – poistenie.sk vs všetky poisťovne a netfinan
         await nfStranka.close().catch(() => {});
       }
 
-      // ---------- 4. tabuľka a kontrola ----------
+      // ---------- 4. uloženie do cenníka ----------
+      await test.step('Uloženie cien do cenníka', () => {
+        cennik.uloz(scenar, {
+          termin: k.terminCesty(scenar.dni),
+          poistovne: doCenniku,
+          netfinancie: nfPonuky?.map(n => ({ poistovna: n.poistovna, produkt: n.produkt, cena: n.cena ?? null })) ?? null,
+        });
+        testInfo.annotations.push({ type: 'poznámka', description:
+          `Cenník uložený: ceny-poistovni/${scenar.id}.json (${Object.keys(doCenniku).join(', ') || 'žiadna kalkulačka'}` +
+          `${nfPonuky ? ', netfinancie' : ''})` });
+      });
+
+      // ---------- 5. tabuľka a kontrola ----------
       const tabulka = riadky.map(r => {
         const nfPonuka = nfPonuky ? nf.najdiPonuku(nfPonuky, r.poistovna, r.produkt) : undefined;
         const webZhoda = r.web === undefined ? '—'
