@@ -55,10 +55,34 @@
         }
       },
       "zistene": "2026-12-14T07:48:53.741Z"
+    },
+    "EUROPSKA": {
+      "poistovna": "Európska cestovná poisťovňa",
+      "kalkulacka": "Európska",
+      "popis": "cena Európskej",
+      "ceny": {
+        "CESTOVNE POISTENIE PLUS": {
+          "produkt": "Cestovné poistenie PLUS",
+          "cena": 1371
+        },
+        "POISTENIE LIECEBNYCH NAKLADOV PLUS": {
+          "produkt": "Poistenie liečebných nákladov PLUS",
+          "cena": 624
+        },
+        "KOMPLEXNE CESTOVNE POISTENIE PLUS": {
+          "produkt": "Komplexné cestovné poistenie PLUS",
+          "cena": 3291
+        },
+        "KOMPLEXNE CESTOVNE POISTENIE": {
+          "produkt": "Komplexné cestovné poistenie",
+          "cena": 2228
+        }
+      },
+      "zistene": "2026-12-14T07:59:49.047Z"
     }
   },
   "netfinancie": {
-    "zistene": "2026-12-14T07:48:53.741Z",
+    "zistene": "2026-12-14T07:59:49.047Z",
     "ponuky": [
       {
         "poistovna": "INTER PARTNER ASSISTANCE, S.A.",
