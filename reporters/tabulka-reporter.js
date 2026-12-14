@@ -78,8 +78,15 @@ class TabulkaReporter {
     const chyby = result.errors.map(textChyby).filter(Boolean);
     const dovodPreskocenia = [...new Set(anotacie.filter(a => a.type === 'skip').map(a => a.description).filter(Boolean))];
 
+    // Súbor testu (pri zariadeniach je test definovaný v helpers/sady.js,
+    // ale patrí do súboru napr. mobil-telefon-ios.spec.js)
+    let suiteSuboru = test.parent;
+    while (suiteSuboru && suiteSuboru.type !== 'file') suiteSuboru = suiteSuboru.parent;
+    const zariadenie = anotacie.find(a => a.type === 'zariadenie')?.description ?? null;
+
     this.riadky.set(test.id, {
-      subor: path.basename(test.location.file),
+      subor: path.basename(suiteSuboru?.location?.file ?? test.location.file),
+      zariadenie,
       nazov: test.title,
       projekt: test.parent.project()?.name ?? '',
       // test.fail(): padol = očakávane (známa chyba), prešiel = chyba je asi opravená
@@ -213,9 +220,7 @@ const DATA = ${json};
 const STLPCE = [
   ['id', 'ID', r => r.scenar?.id ?? ''],
   ['test', 'Test', r => r.porovnanie ? (r.porovnanie.kalkulacky ? 'všetky poisťovne' : 'vs ' + r.porovnanie.kalkulacka)
-    : /^komplex-/.test(r.projekt) ? 'komplex ' + (r.projekt.endsWith('ios') ? 'iOS' : 'Android') + ' – ' + r.nazov.split(' – ').at(-1)
-    : /^pc-/.test(r.projekt) ? 'PC – ' + ({ chrome: 'Chrome', firefox: 'Firefox', safari: 'Safari', edge: 'Edge' }[r.projekt.slice(3)] ?? r.projekt.slice(3))
-    : /^(mobil|tablet)-/.test(r.projekt) ? r.projekt.replace('-', ' – ').replace('ios', 'iOS').replace('android', 'Android')
+    : r.zariadenie ? r.zariadenie
     : (r.nazov.match(/ – (vs \\S+)$/)?.[1] ?? r.subor.replace('.spec.js', ''))],
   ['popis', 'Popis', r => r.scenar?.popis ?? r.nazov],
   ['poistovna', 'Cieľová poisťovňa', r => [r.scenar?.poistovna, r.scenar?.produkt].filter(Boolean).join(' – ')],

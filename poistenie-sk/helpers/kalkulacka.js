@@ -134,7 +134,7 @@ function popisChyb(api) {
 }
 
 // -------------------------------------------------------------
-// Dotyk: na mobile (mobil.spec.js) sa namiesto kliknutia myšou ťuká prstom
+// Dotyk: na mobile (priečinky mobil/ a komplex/) sa namiesto kliknutia myšou ťuká prstom
 // (touch udalosti ako na skutočnom telefóne). Na počítači sa nič nemení.
 // -------------------------------------------------------------
 
