@@ -51,6 +51,7 @@ TOP 20 + rozšírené scenáre: vyplní krok 1, počká na ceny všetkých pois�
 ### `porovnanie-vsetky.spec.js` – najširšie porovnanie
 Pre každý scenár zoberie **všetky poisťovne**, ktoré sa na poistenie.sk zobrazili a majú online kalkulačku (**Allianz, Európska, Union**), a porovná ceny. Všetko navyše porovná aj s **netfinancie.sk** (rozdiel = zatiaľ len varovanie, môžu mať vlastné zľavy).
 - **Union**: porovnávajú sa liečebné náklady pri krytí 250 000 € / 1 000 000 € / skutočné náklady – test na karte poistenie.sk prepne krytie a potom ho vráti. Predvolené 100 000 € Union na webe nemá → „web nemá“. Celoročné Union sa preskakuje (web pýta e-mail a telefón).
+- **Union a rodina**: Union dáva rodine 15 % zľavu z ceny každej osoby, ale prepínač „Ste rodina?“ ukazuje len maklérom (bežný klient ho na webe nevidí). Test preto pri rodinnom scenári vezme z odpovede webu Union cenu každej osoby, odráta 15 % a sčíta. Povolený rozdiel je 1 cent na osobu (Union počíta z nezaokrúhlenej ceny). Či je zloženie osôb „rodina“, rozhoduje rovnaké pravidlo ako na webe Union (napr. senior 70+ rodinu ruší).
 - **AXA** – len s netfinancie.
 - Keď jedna kalkulačka zlyhá (napr. captcha), test nespadne celý – ostatné sa porovnajú ďalej.
 - Všetky zistené ceny poisťovní (aj netfinancie) **uloží do cenníka** `ceny-poistovni/<ID scenára>.json`.

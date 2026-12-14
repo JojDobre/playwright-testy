@@ -65,6 +65,7 @@ const KALKULACKY = [
     vypocitaj: union.vypocitajUnion, nepodporovane: union.nepodporovane,
     doplnPoistenie: union.doplnPoistenie, nemaNaWebe: union.nemaNaWebe,
     ocakavana: c => c, naWebe: c => c, popis: 'cena liečebných nákladov v balíku Union',
+    tolerancia: union.tolerancia,
   },
 ];
 
@@ -156,6 +157,7 @@ test.describe('Porovnanie cien – poistenie.sk vs všetky poisťovne a netfinan
         if (ceny) {
           doCenniku[znacka] = {
             poistovna, kalkulacka: kal.nazov, popis: kal.popis,
+            tolerancia: kal.tolerancia?.(scenar) ?? TOLERANCIA,
             ceny: Object.fromEntries(Object.entries(ceny)
               .filter(([, c]) => c != null)
               .map(([kl, c]) => [kl, { produkt: mojeh.find(p => p.kluc === kl)?.produkt ?? kl, cena: kal.ocakavana(c) }])),
@@ -212,7 +214,7 @@ test.describe('Porovnanie cien – poistenie.sk vs všetky poisťovne a netfinan
           : r.volitelny ? 'len ' + r.kalkulacka.nazov
           : r.nemaNaWebe ? 'web nemá'
           : (r.poistenie == null && r.ocakavana == null) ? '—'
-          : rovnake(r.poistenie, r.ocakavana, TOLERANCIA) ? 'áno' : 'NIE';
+          : rovnake(r.poistenie, r.ocakavana, r.kalkulacka.tolerancia?.(scenar) ?? TOLERANCIA) ? 'áno' : 'NIE';
         const nfZhoda = nfPonuky == null ? '—'
           : !nfPonuka || r.poistenie == null ? 'nemá'
           : nfPonuka.cena === r.poistenie ? 'áno' : 'NIE';

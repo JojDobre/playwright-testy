@@ -190,9 +190,13 @@ async function porovnajSCennikom(page, api, scenar, ponuky, testInfo) {
     if (zapis && web?.cena != null) {
       if (cennik.platny(zapis)) {
         riadok['web poisťovne'] = `${k.formatCeny(web.cena)} (${zapis.kalkulacka}, ${cennik.popisVeku(zapis)})`;
-        riadok.zhoda = web.cena === p.cena ? 'áno' : 'NIE';
-        expect.soft(p.cena, `${p.api.poistovna} – ${p.api.produkt}: poistenie.sk ${k.formatCeny(p.cena)} vs ` +
-          `cenník ${zapis.kalkulacka} ${k.formatCeny(web.cena)} (${cennik.popisVeku(zapis)})`).toBe(web.cena);
+        // tolerancia z cenníka (Union pri rodine: cent na osobu – viď helpers/union.js)
+        const tolerancia = zapis.tolerancia ?? 0;
+        const sedi = p.cena != null && Math.abs(p.cena - web.cena) <= tolerancia;
+        riadok.zhoda = sedi ? 'áno' : 'NIE';
+        expect.soft(sedi, `${p.api.poistovna} – ${p.api.produkt}: poistenie.sk ${k.formatCeny(p.cena)} vs ` +
+          `cenník ${zapis.kalkulacka} ${k.formatCeny(web.cena)} (${cennik.popisVeku(zapis)})` +
+          (tolerancia ? `, povolený rozdiel ${tolerancia} ct` : '')).toBe(true);
       } else {
         stare.add(`${zapis.kalkulacka} ${cennik.popisVeku(zapis)}`);
       }
