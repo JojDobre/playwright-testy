@@ -113,6 +113,18 @@ Prehľadná HTML tabuľka (`tabulka-report/index.html`) – scenár, poisťovňa
 
 ---
 
+## Všetky testy v jednom UI
+```
+npm run ui
+```
+Otvorí Playwright UI so **všetkými** testami (desktop, porovnania, validácia, PC prehliadače, mobily, tablety, komplex – spolu 544). Cvičné testy tam nie sú.
+
+- Vľavo hore klikni na šípku pri **Filter** → zobrazí sa **Projects**. Na začiatku je zaškrtnutý len `poistenie` – zaškrtni, ktoré chceš vidieť (`pc-firefox`, `mobil-ios`…). UI si výber zapamätá.
+- Rovnaký test sa v strome objaví toľkokrát, koľko projektov je zaškrtnutých (napr. TOP-001 pre Chrome, Firefox, iPhone…).
+- Do poľa **Filter** môžeš písať text, napr. `TOP-001` alebo `malý telefón`.
+- ▶ pri súbore / skupine / teste ho spustí; 👁 (watch) ho spustí znova pri každej zmene súboru.
+- Spustiť všetko naraz trvá dlho (desiatky minút) – radšej po skupinách.
+
 ## Príkazy
 | Čo | Príkaz |
 |---|---|

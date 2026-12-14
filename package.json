@@ -8,6 +8,7 @@
   },
   "scripts": {
     "test": "playwright test",
+    "ui": "playwright test --project=poistenie --project=pc-chrome --project=pc-firefox --project=pc-safari --project=pc-edge --project=mobil-android --project=mobil-ios --project=tablet-android --project=tablet-ios --project=komplex-android --project=komplex-ios --ui",
     "test:poistenie": "playwright test --project=poistenie",
     "test:poistenie:ui": "playwright test --project=poistenie --ui",
     "test:porovnanie": "playwright test --project=poistenie porovnanie-kalkulacky",
