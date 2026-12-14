@@ -98,12 +98,12 @@ Chrome, Firefox, Safari (WebKit – na Windows najbližšie k Safari) a Edge (po
 - vyplní krok 1 a **zmeria čas** načítania ponúk (nad 30 s = varovanie),
 - skontroluje, že nič nevytŕča do strany,
 - každá karta je viditeľná, celá v okne, má cenu a tlačidlo „Poistiť online“,
-- do reportu pridá snímku stránky a verziu prehliadača.
+- pri páde pridá do reportu snímku stránky (JPEG; všetky snímky: `$env:SNIMKY="vzdy"`), vždy verziu prehliadača.
 Ako na webe funguje všade + **porovnanie kariet s cenníkom** (poisťovne aj ceny, viď Cenník poisťovní).
 
 ### `mobil/` – TOP 20 na telefóne a tablete
 Telefóny: Pixel 7 (Android, Chrome), iPhone 14 (iOS, Safari). Tablety: Galaxy Tab S9, iPad 7. gen.
-Nastaví prostredie (telefón: 4G + 4× pomalší procesor; tablet: Wi-Fi + 2×), vyplní krok 1 **dotykom**, skontroluje že nič nevytŕča do strán, načíta ponuky a **zmeria čas**, skontroluje každú kartu (viditeľná, na šírku sa zmestí, cena, celé tlačidlo „Poistiť online“) a priloží snímku. Nakoniec **porovná karty s cenníkom** (poisťovne aj ceny).
+Nastaví prostredie (telefón: 4G + 4× pomalší procesor; tablet: Wi-Fi + 2×), vyplní krok 1 **dotykom**, skontroluje že nič nevytŕča do strán, načíta ponuky a **zmeria čas**, skontroluje každú kartu (viditeľná, na šírku sa zmestí, cena, celé tlačidlo „Poistiť online“) a pri páde priloží snímku. Nakoniec **porovná karty s cenníkom** (poisťovne aj ceny).
 
 ### `komplex/` – KomplexTestMobile, náročnejšie mobilné situácie (Android aj iOS)
 Predvolene 5 scenárov (TOP-001, 002, 004, 011, 014), s `KOMPLEX_SCENARE=top20` všetkých 20. Každý v 4 variantoch:
