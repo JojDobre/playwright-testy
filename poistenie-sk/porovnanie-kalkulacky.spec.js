@@ -24,6 +24,11 @@ const allianz = require('./helpers/allianz');
 const europska = require('./helpers/europska');
 const nf = require('./helpers/netfinancie');
 
+// Kliknutie / vyplnenie na webe poisťovne nesmie čakať donekonečna (bez limitu by
+// čakalo až do konca testu = 15 min a vyzeralo by to ako zaseknuté). Po 30 s akcia
+// zlyhá, kalkulačka danej poisťovne sa zapíše ako chyba a test pokračuje ďalej.
+test.use({ actionTimeout: 30_000, navigationTimeout: 60_000 });
+
 // DOČASNE: AXA sa porovnáva s netfinancie.sk namiesto webu AXA
 // (web AXA má iné zľavy a prepočet nesedel). Návrat na web AXA:
 // nastav AXA_CEZ_NETFINANCIE = false.

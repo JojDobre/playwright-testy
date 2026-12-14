@@ -41,6 +41,11 @@ const union = require('./helpers/union');
 const nf = require('./helpers/netfinancie');
 const cennik = require('./helpers/cennik');
 
+// Kliknutie / vyplnenie na webe poisťovne nesmie čakať donekonečna (bez limitu by
+// čakalo až do konca testu = 15 min a vyzeralo by to ako zaseknuté). Po 30 s akcia
+// zlyhá, kalkulačka danej poisťovne sa zapíše ako chyba a test pokračuje ďalej.
+test.use({ actionTimeout: 30_000, navigationTimeout: 60_000 });
+
 const NETFINANCIE_ROZDIEL_JE_CHYBA = false;
 const TOLERANCIA = 0; // centy – povolený rozdiel ceny s webom poisťovne
 
