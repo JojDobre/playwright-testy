@@ -1,0 +1,29 @@
+{
+  "sada": "kalkulacka",
+  "zaciatok": "2026-12-21T05:52:08.674Z",
+  "trvanie": 144,
+  "stav": "failed",
+  "spolu": 20,
+  "presli": 16,
+  "nepresli": 4,
+  "zname": 0,
+  "preskocene": 0,
+  "pady": [
+    {
+      "test": "TOP-014 – Európa, opakované cesty, pracovná manuálna",
+      "dovod": "Na stránke nie je žiadna ponuka AXA ASSISTANCE."
+    },
+    {
+      "test": "TOP-015 – Egypt, 2 seniori, celoročné – Allianz",
+      "dovod": "Poisťovňa AXA je v cenníku, ale na poistenie.sk sa nezobrazila:"
+    },
+    {
+      "test": "TOP-017 – Európa, senior 72 r., celoročné – Groupama",
+      "dovod": "Na stránke nie je žiadna ponuka GROUPAMA."
+    },
+    {
+      "test": "TOP-019 – Nový Zéland, rodina 3 osoby, 17 dní, šport – Európska",
+      "dovod": "Na stránke nie je žiadna ponuka EUROPSKA CESTOVNA POISTOVNA."
+    }
+  ]
+}
