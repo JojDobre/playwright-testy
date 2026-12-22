@@ -17,8 +17,9 @@ Všetky testy poistenie.sk sú v **jednom projekte `poistenie`** – v UI (`npm 
 ```
 poistenie-sk/
   kalkulacka-scenare.spec.js      funkčný test kalkulácie (krok 1 → krok 2)
-  porovnanie-kalkulacky.spec.js   cena cieľovej poisťovne vs. jej kalkulačka
-  porovnanie-vsetky.spec.js       všetky ceny vs. všetky kalkulačky + netfinancie
+  ziskanie-cien/                  ceny z webov poisťovní → JSON; ziskanie-cien-allianz, -europska, -union, -axa
+  porovnanie-kalkulacky.spec.js   cena cieľovej poisťovne vs. JSON
+  porovnanie-vsetky.spec.js       všetky ceny vs. JSON (weby poisťovní + netfinancie)
   validacia.spec.js               validácia formulára – krok 1 aj krok 3
   pc/        pc-chrome, pc-firefox, pc-safari, pc-edge          (TOP 20 na PC)
   mobil/     mobil-telefon-android / -ios, mobil-tablet-android / -ios  (TOP 20)
@@ -43,23 +44,45 @@ Mobily, tablety a PC majú slovenský jazyk a časovú zónu Bratislava (mobily 
 ### `kalkulacka-scenare.spec.js` – základný funkčný test kalkulačky
 TOP 20 + rozšírené scenáre: vyplní krok 1, počká na ceny všetkých poisťovní a overí ich voči odpovedi API (ak sa cieľová nenačíta, raz klikne „Skúsiť znova“), pri športe zapne pripoistenie športov a skontroluje, že sa zobrazila cieľová poisťovňa s cenou. Ceny **nevolá** na weby poisťovní – porovná ich s **cenníkom** (`ceny-poistovni/`, pozri nižšie).
 
-### `porovnanie-kalkulacky.spec.js` – poistenie.sk vs. kalkulačka *cieľovej* poisťovne scenára
-- **AXA** – dočasne cez **netfinancie.sk** (prepínač `AXA_CEZ_NETFINANCIE = true`)
-- **Allianz** – online.allianz.sk
-- **Európska** – europska.sk (z cloudu ju blokuje WAF → overuje sa lokálne)
+### `ziskanie-cien/` – ceny z webov poisťovní do JSON
+**Jediné testy, ktoré volajú weby poisťovní.** Každá poisťovňa má vlastný súbor a v ňom jeden test na scenár (TOP aj EXT). Test otvorí len web danej poisťovne (nie poistenie.sk), prečíta ceny a uloží ich do `ceny-poistovni/<ID>.json`. Ceny ostatných poisťovní v súbore sa nezmenia; keď web zlyhá, ostane aj stará cena.
+
+| Súbor | Odkiaľ | Jednorazové | Celoročné |
+|---|---|---|---|
+| `ziskanie-cien-allianz` | online.allianz.sk | áno | áno (nie seniori 71+) |
+| `ziskanie-cien-europska` | europska.sk (z cloudu blokovaná, captchu riešiš ručne) | áno | áno (nie seniori 70+) |
+| `ziskanie-cien-union` | union.sk | áno | áno – 1 osoba alebo rodina od 3 osôb do 69 r., **treba kontakt v `.env`** |
+| `ziskanie-cien-axa` | netfinancie.sk (web AXA má iné zľavy) | áno | áno |
+
+Jedna poisťovňa, jeden scenár (medzera za číslom je dôležitá):
+```
+npx playwright test --project=poistenie ziskanie-cien-union -g "EXT-026 "
+npx playwright test --project=poistenie ziskanie-cien-allianz -g "EXT-026 "
+```
+Všetky poisťovne pre jeden scenár: `npx playwright test --project=poistenie ziskanie-cien -g "EXT-026 "`. Celá poisťovňa: `npm run ceny:union` (`ceny:allianz`, `ceny:europska`, `ceny:axa`), všetko: `npm run ceny`.
+
+- `ziskanie-cien-axa` uloží zároveň ponuky **všetkých** poisťovní z netfinancie (druhá kontrola cien).
+- Čo poisťovňa online nevie (napr. Allianz a manuálna práca), sa **preskočí** s dôvodom.
+- **Union celoročné – kontakt**: Union ukáže cenu až po zadaní e-mailu a telefónu a **operátor sa na ne môže ozvať** (každý scenár = jeden dopyt). Vymyslený kontakt test nezadá. Vytvor v koreni projektu súbor `.env` (nie je v gite):
+  ```
+  UNION_EMAIL=meno@firma.sk
+  UNION_TELEFON=9xxxxxxxx
+  ```
+  Telefón bez `+421` a bez nuly. Bez `.env` sa celoročné scenáre Union preskočia. Berie sa plná cena (pred zľavou) balíkov Štandard / Komfort / Premium, jedna cesta max. 60 dní. „Európa“ má Union aj s Egyptom, Tuniskom, Marokom, Izraelom a pod.
+
+### `porovnanie-kalkulacky.spec.js` – poistenie.sk vs. *cieľová* poisťovňa scenára
+Ceny AXA (cez netfinancie), Allianz a Európskej berie **z JSON**. Keď tam cena chýba, test spadne a v hláške je príkaz, ktorým ju získaš.
 
 ### `porovnanie-vsetky.spec.js` – najširšie porovnanie
-Pre každý scenár zoberie **všetky poisťovne**, ktoré sa na poistenie.sk zobrazili a majú online kalkulačku (**Allianz, Európska, Union**), a porovná ceny. Všetko navyše porovná aj s **netfinancie.sk** (rozdiel = zatiaľ len varovanie, môžu mať vlastné zľavy).
-- **Union**: porovnávajú sa liečebné náklady pri krytí 250 000 € / 1 000 000 € / skutočné náklady – test na karte poistenie.sk prepne krytie a potom ho vráti. Predvolené 100 000 € Union na webe nemá → „web nemá“. Celoročné Union sa preskakuje (web pýta e-mail a telefón).
-- **Union a rodina**: Union dáva rodine 15 % zľavu z ceny každej osoby, ale prepínač „Ste rodina?“ ukazuje len maklérom (bežný klient ho na webe nevidí). Test preto pri rodinnom scenári vezme z odpovede webu Union cenu každej osoby, odráta 15 % a sčíta. Povolený rozdiel je 1 cent na osobu (Union počíta z nezaokrúhlenej ceny). Či je zloženie osôb „rodina“, rozhoduje rovnaké pravidlo ako na webe Union (napr. senior 70+ rodinu ruší).
+Pre každý scenár zoberie **všetky poisťovne**, ktoré sa na poistenie.sk zobrazili (**Allianz, Európska, Union**), a porovná ceny **s JSON** – aj produkty, ktoré má len jedna strana. Všetko navyše porovná aj s cenami z **netfinancie.sk** (rozdiel = len varovanie, môžu mať vlastné zľavy).
+- **Union jednorazové**: porovnávajú sa liečebné náklady pri krytí 250 000 € / 1 000 000 € / skutočné náklady – test na karte poistenie.sk prepne krytie a potom ho vráti. Predvolené 100 000 € Union na webe nemá → „web nemá“.
+- **Union a rodina**: Union dáva rodine 15 % zľavu z ceny každej osoby, ale prepínač „Ste rodina?“ ukazuje len maklérom (bežný klient ho na webe nevidí). Pri získaní ceny sa preto z odpovede webu Union vezme cena každej osoby, odráta sa 15 % a sčíta. Povolený rozdiel je 1 cent na osobu (Union počíta z nezaokrúhlenej ceny). Či je zloženie osôb „rodina“, rozhoduje rovnaké pravidlo ako na webe Union (napr. senior 70+ rodinu ruší).
 - **AXA** – len s netfinancie.
-- Keď jedna kalkulačka zlyhá (napr. captcha), test nespadne celý – ostatné sa porovnajú ďalej.
-- Všetky zistené ceny poisťovní (aj netfinancie) **uloží do cenníka** `ceny-poistovni/<ID scenára>.json`.
 
 ### Cenník poisťovní (`ceny-poistovni/`)
 Aby sa nevolali weby poisťovní pri každom teste:
-1. `npm run test:vsetky` (lokálne, raz za čas) → uloží ceny poisťovní do `ceny-poistovni/TOP-001.json` …
-2. `kalkulacka-scenare`, **PC prehliadače** (`pc/`) a **mobily / tablety** (`mobil/`) potom pre rovnaký scenár porovnajú karty v kroku 2 s cenníkom – **bez volania poisťovní** (pravidlá: `helpers/cennik.js` → `porovnajKarty`):
+1. `ziskanie-cien/` (lokálne, raz za čas) → uloží ceny poisťovní do `ceny-poistovni/TOP-001.json` …
+2. `kalkulacka-scenare`, **PC prehliadače** (`pc/`) a **mobily / tablety** (`mobil/`) potom pre rovnaký scenár porovnajú karty v kroku 2 s cenníkom – **bez volania poisťovní**; rovnako `porovnanie-*` (pravidlá: `helpers/cennik.js` → `porovnajKarty`):
    - **poisťovne**: každá poisťovňa z cenníka (web poisťovne aj netfinancie), ktorú poistenie.sk predáva, sa musí zobraziť → ak chýba, **test spadne**
      - výnimka: poistenie.sk API samo vráti, že produkt pre zadanie neponúka (napr. Allianz / Európska „does not offer family insurance“ pri rodine) → len **varovanie**
      - poisťovňa **navyše** (nie je v cenníku) → **varovanie**
@@ -133,7 +156,10 @@ Spustenie: `npm run test:old`
 | `allianz.js` | prevod scenára na kalkulačku Allianz a výpočet ceny |
 | `axa.js` | kalkulačka AXA (teraz nepoužívaná – AXA ide cez netfinancie) |
 | `europska.js` | kalkulačka Európskej (vypĺňa sa 2× – základ a komplex) |
-| `union.js` | kalkulačka Union – krajiny cez `ALIASY`, zóny cez zástupnú krajinu, prepínanie krytia na karte poistenie.sk |
+| `ziskanie.js` | logika testov `ziskanie-cien/`: zoznam poisťovní, uloženie cien, čítanie cien z cenníka |
+| `cennik.js` | zápis a čítanie `ceny-poistovni/*.json` (súbežné testy si zápis neprepíšu), porovnanie kariet |
+| `union-rocne.js` | kalkulačka Union – celoročné (kontakt z `.env`) |
+| `union.js` | kalkulačka Union (jednorazové) – krajiny cez `ALIASY`, zóny cez zástupnú krajinu, prepínanie krytia na karte poistenie.sk |
 | `netfinancie.js` | porovnávač netfinancie.sk, párovanie produktov podľa poisťovne a názvu |
 
 ## Dáta (`poistenie-sk/data/`)
@@ -150,7 +176,7 @@ Prehľadná HTML tabuľka (`tabulka-report/index.html`) – scenár, poisťovňa
 ```
 npm run ui
 ```
-Otvorí Playwright UI so **všetkými** testami poistenie.sk (540): kalkulačka, porovnania, validácia, `pc/`, `mobil/`, `komplex/`. Staré a cvičné testy tam nie sú.
+Otvorí Playwright UI so **všetkými** testami poistenie.sk (968): kalkulačka, získanie cien, porovnania, validácia, `pc/`, `mobil/`, `komplex/`. Staré a cvičné testy tam nie sú.
 
 - Vľavo je strom priečinkov a súborov – rozbaľ a ▶ spusti súbor, skupinu alebo jeden test; 👁 (watch) ho spustí znova pri každej zmene súboru.
 - Do poľa **Filter** môžeš písať text, napr. `TOP-001`, `malý telefón`, `iOS`.
@@ -162,8 +188,11 @@ Otvorí Playwright UI so **všetkými** testami poistenie.sk (540): kalkulačka,
 |---|---|
 | **všetko v UI** | `npm run ui` |
 | kalkulačka (funkčný test) | `npm run test:kalkulacka` |
-| porovnanie s cieľovou kalkulačkou | `npm run test:porovnanie:ui` |
-| porovnanie so všetkými (+ obnoví cenník) | `npm run test:vsetky:ui` |
+| porovnanie s cieľovou poisťovňou (z JSON) | `npm run test:porovnanie:ui` |
+| získanie cien do JSON – v UI | `npm run ceny:ui` |
+| získanie cien jednej poisťovne | `npm run ceny:union` / `ceny:allianz` / `ceny:europska` / `ceny:axa` |
+| cena jednej poisťovne pre jeden scenár | `npx playwright test --project=poistenie ziskanie-cien-union -g "EXT-026 "` |
+| porovnanie so všetkými (z JSON) | `npm run test:vsetky:ui` |
 | validácia formulára (krok 1 aj 3) | `npm run test:validacia:ui` |
 | len krok 3 | `npx playwright test validacia -g "Validácia kroku 3"` |
 | prehliadače na PC | `npm run test:prehliadace:ui` |
@@ -176,7 +205,7 @@ Otvorí Playwright UI so **všetkými** testami poistenie.sk (540): kalkulačka,
 | jeden variant | `npx playwright test komplex-ios -g "TOP-001.*malý telefón"` |
 | komplex všetkých 20 (PowerShell) | `$env:KOMPLEX_SCENARE="top20"; npm run test:komplex` |
 | pomalšia sieť (PowerShell) | `$env:MOBIL_SIET="3g"; npm run test:mobil` |
-| jeden scenár všade | `npx playwright test --project=poistenie -g "TOP-005 "` |
+| jeden scenár všade (bez získania cien) | `npm run test:poistenie -- -g "TOP-005 "` |
 | staré testy | `npm run test:old` |
 
 Firefox a Safari (WebKit) treba raz nainštalovať: `npx playwright install firefox webkit`. Edge sa neinštaluje – použije sa ten z Windows.
@@ -191,7 +220,7 @@ Súbor `.github/workflows/testy.yml`. Beží na serveroch GitHubu (Linux, bez ok
   - `prehliadace` – PC Chrome, Firefox, Safari, Edge (TOP 20) + cenník
   - `mobil` – telefón Android + iOS (TOP 20) + cenník
   - `validacia` – validácia kroku 1 a 3 (bez cenníka)
-- **Cenník** berie GitHub z repozitára (`ceny-poistovni/`) → pred pondelkom ho obnov lokálne (`npm run test:vsetky` alebo len TOP: `npx playwright test --project=poistenie porovnanie-vsetky -g "TOP-"`) a pushni.
+- **Cenník** berie GitHub z repozitára (`ceny-poistovni/`) → pred pondelkom ho obnov lokálne (`npm run ceny` alebo len TOP: `npx playwright test --project=poistenie ziskanie-cien -g "TOP-"`) a pushni.
 - **Ručne**: na GitHube záložka **Actions** → vľavo **Testy poistenie.sk** → vpravo **Run workflow** → vyber sadu (`tyzdenne`, `kalkulacka`, `prehliadace`, `mobil`, `validacia`, `zariadenia`, `komplex`) → **Run workflow**.
 - **Výsledky na webe** (aj na mobile, nič sa nesťahuje): **https://jojdobre.github.io/playwright-testy/**
   - zoznam behov (posledných 20), pri každej sade počet prešlých / neprešlých a zoznam pádov
@@ -203,7 +232,7 @@ Súbor `.github/workflows/testy.yml`. Beží na serveroch GitHubu (Linux, bez ok
 - Podrobný Playwright report (trace) sa ukladá len pri páde: beh → **Artifacts** → `playwright-report-<sada>` (7 dní).
 - Zlyhaný beh = červený krížik a GitHub pošle e-mail (nastavenie: profil → Settings → Notifications → Actions).
 - Na GitHube sa padnutý test raz zopakuje (`retries`), lokálne nie.
-- **Európska** a weby poisťovní (porovnania) môžu GitHub blokovať rovnako ako cloud → porovnania cien spúšťaj lokálne.
+- **Európska** a weby poisťovní môžu GitHub blokovať rovnako ako cloud → `ziskanie-cien` spúšťaj lokálne.
 - Repozitár je **verejný** → výsledky behov a reporty môže vidieť ktokoľvek. Nedávaj do testov heslá ani interné údaje.
 - Týždenný beh vypneš: Actions → Testy poistenie.sk → `···` → **Disable workflow**.
 

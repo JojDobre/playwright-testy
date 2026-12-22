@@ -49,7 +49,10 @@ function zona(scenar) {
 }
 
 // Čo Allianz online nevie vypočítať → test sa preskočí s týmto dôvodom
-function nepodporovane() {
+// (rovnaké pravidlá hlási aj poistenie.sk API pri produktoch Allianz)
+function nepodporovane(scenar) {
+  if (scenar.ucel === 4) return 'Allianz nekryje manuálnu prácu (kalkulačka sa na účel cesty nepýta)';
+  if (scenar.typCesty === 2 && scenar.veky.some(v => v >= 71)) return 'Allianz: celoročné poistenie sa nedá uzavrieť pre seniora (71+)';
   return null;
 }
 

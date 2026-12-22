@@ -75,6 +75,7 @@ const VSETKY_KRYTIA = KRYTIA.komplex;
 function nepodporovane(scenar) {
   const osoby = pocty(scenar.veky);
   if (Object.values(osoby).some(n => n > MAX_OSOB)) return `Európska: viac ako ${MAX_OSOB} osôb v jednej skupine`;
+  if (scenar.typCesty === 2 && osoby.seniorov) return `Európska: ročné poistenie sa nedá uzavrieť pre seniora (${SENIOR_OD}+)`;
   return null;
 }
 
@@ -218,7 +219,7 @@ async function potvrdUpozornenie(page) {
 //     (max. CAKANIE_NA_CAPTCHU), a pokračuje,
 //   – bez viditeľného prehliadača sa test preskočí s dôvodom „captcha“.
 const CAKANIE_NA_CAPTCHU = 5 * 60_000;
-const nastavenia = { captchaJeChyba: false }; // porovnanie-vsetky.spec.js nastaví true
+const nastavenia = { captchaJeChyba: false }; // helpers/ziskanie.js nastaví true
 const jeCaptcha = async page => /príliš veľa požiadaviek/i.test(await page.locator('body').innerText().catch(() => ''));
 
 async function vyriesCaptchu(page) {

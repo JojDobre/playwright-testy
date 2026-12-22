@@ -9,7 +9,7 @@
 //   3. porovná každú cenu na stránke s cenou, ktorú vrátilo API
 //   4. overí, že cieľová poisťovňa / produkt má cenu a dá sa kúpiť
 //   5. porovná karty s CENNÍKOM poisťovní (ceny-poistovni/<ID>.json), ktorý
-//      uložil porovnanie-vsetky.spec.js – bez volania na weby poisťovní
+//      uložili testy ziskanie-cien/ – bez volania na weby poisťovní
 //      (pravidlá: helpers/cennik.js → porovnajKarty). Vypnutie: CENNIK=vypnuty
 //
 // Chyby iných poisťovní test neruší – zapíšu sa ako varovanie do reportu.

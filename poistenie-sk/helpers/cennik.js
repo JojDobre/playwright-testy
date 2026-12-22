@@ -3,9 +3,9 @@
 // =============================================================
 //
 // Prečo: volať kalkulačky poisťovní pri každom teste je pomalé a zaťažuje
-// ich weby. porovnanie-vsetky.spec.js ich zavolá raz a ceny uloží sem;
-// ostatné testy (kalkulacka-scenare.spec.js) potom porovnávajú ceny
-// na poistenie.sk s cenníkom – bez jediného volania na poisťovňu.
+// ich weby. Testy ziskanie-cien/ (jeden na poisťovňu a scenár) ich zavolajú
+// raz a ceny uložia sem; VŠETKY ostatné testy potom porovnávajú ceny
+// na poistenie.sk už len s cenníkom – bez jediného volania na poisťovňu.
 //
 // Kde: ceny-poistovni/<ID scenára>.json  (napr. ceny-poistovni/TOP-001.json)
 //   – jeden súbor na scenár, aby si paralelné testy neprepisovali dáta
@@ -23,7 +23,7 @@
 //   }
 //
 // Platnosť: ceny staršie ako CENNIK_PLATNOST_DNI (predvolene 7 dní) sa porovnajú
-// tiež, ale v reporte je varovanie, že treba spustiť porovnanie-vsetky.
+// tiež, ale v reporte je varovanie, že treba spustiť ziskanie-cien.
 // Ak sa zmení zadanie scenára (vek, krajina, dni…), cenník scenára neplatí.
 
 const fs = require('fs');
@@ -40,11 +40,46 @@ function odtlacok(scenar) {
 
 const subor = scenar => path.join(PRIECINOK, `${scenar.id}.json`);
 
+// null = súbor neexistuje. Poškodený súbor (napr. značky konfliktu z gitu)
+// je chyba – inak by ho uloženie ticho prepísalo a zmazalo ceny ostatných.
 function precitaj(scenar) {
+  let text;
   try {
-    return JSON.parse(fs.readFileSync(subor(scenar), 'utf8'));
-  } catch {
-    return null;
+    text = fs.readFileSync(subor(scenar), 'utf8');
+  } catch (chyba) {
+    if (chyba.code === 'ENOENT') return null;
+    throw chyba;
+  }
+  try {
+    return JSON.parse(text);
+  } catch (chyba) {
+    throw new Error(`Cenník ceny-poistovni/${scenar.id}.json je poškodený: ${chyba.message}`);
+  }
+}
+
+// Ceny jedného scenára zapisuje viac testov naraz (každá poisťovňa vlastný) →
+// čítanie + zápis súboru robí vždy len jeden, ostatné chvíľu počkajú.
+// Zámok starší ako 10 s ostal po prerušenom teste → zruší sa.
+function soZamkom(scenar, praca) {
+  const zamok = `${subor(scenar)}.zamok`;
+  fs.mkdirSync(PRIECINOK, { recursive: true });
+  const koniec = Date.now() + 20_000;
+  for (;;) {
+    try {
+      fs.mkdirSync(zamok);
+      break;
+    } catch (chyba) {
+      // EPERM/EACCES: Windows, keď iný proces zámok práve maže
+      if (!['EEXIST', 'EPERM', 'EACCES'].includes(chyba.code) || Date.now() > koniec) throw chyba;
+      const vek = Date.now() - (fs.statSync(zamok, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
+      if (vek > 10_000) fs.rmSync(zamok, { recursive: true, force: true });
+      else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
+  try {
+    return praca();
+  } finally {
+    fs.rmSync(zamok, { recursive: true, force: true });
   }
 }
 
@@ -52,7 +87,11 @@ function precitaj(scenar) {
 // si v súbore nechá staršie ceny (s ich dátumom zistenia).
 //   poistovne: { ZNACKA: { poistovna, kalkulacka, popis, ceny: { kluc: { produkt, cena } } } }
 //   netfinancie: [{ poistovna, produkt, cena }] alebo null
-function uloz(scenar, { termin, poistovne = {}, netfinancie = null }) {
+function uloz(scenar, ceny) {
+  return soZamkom(scenar, () => zapis(scenar, ceny));
+}
+
+function zapis(scenar, { termin, poistovne = {}, netfinancie = null }) {
   const teraz = new Date().toISOString();
   const stary = precitaj(scenar);
   const rovnakyScenar = stary && JSON.stringify(stary.odtlacok) === JSON.stringify(odtlacok(scenar));
@@ -70,8 +109,10 @@ function uloz(scenar, { termin, poistovne = {}, netfinancie = null }) {
   }
   if (netfinancie) data.netfinancie = { zistene: teraz, ponuky: netfinancie };
 
-  fs.mkdirSync(PRIECINOK, { recursive: true });
-  fs.writeFileSync(subor(scenar), JSON.stringify(data, null, 2) + '\n');
+  // Najprv vedľajší súbor, potom premenovanie – kto číta, nikdy nevidí polovicu
+  const docasny = `${subor(scenar)}.tmp`;
+  fs.writeFileSync(docasny, JSON.stringify(data, null, 2) + '\n');
+  fs.renameSync(docasny, subor(scenar));
   return data;
 }
 
@@ -81,15 +122,23 @@ const datum = iso => new Date(iso).toLocaleDateString('sk-SK');
 // Načíta cenník scenára. Vráti { data, problem } – problem je text, prečo
 // cenník chýba alebo neplatí (vtedy data = null).
 function nacitaj(scenar) {
-  const data = precitaj(scenar);
+  let data;
+  try {
+    data = precitaj(scenar);
+  } catch (chyba) {
+    return { data: null, problem: chyba.message };
+  }
   if (!data) {
-    return { data: null, problem: `Cenník pre ${scenar.id} chýba – spusti porovnanie-vsetky (npm run test:vsetky)` };
+    return { data: null, problem: `Cenník pre ${scenar.id} chýba – spusti: ${prikaz('ziskanie-cien', scenar)}` };
   }
   if (JSON.stringify(data.odtlacok) !== JSON.stringify(odtlacok(scenar))) {
-    return { data: null, problem: `Cenník pre ${scenar.id} je pre iné zadanie scenára – spusti porovnanie-vsetky` };
+    return { data: null, problem: `Cenník pre ${scenar.id} je pre iné zadanie scenára – spusti: ${prikaz('ziskanie-cien', scenar)}` };
   }
   return { data, problem: null };
 }
+
+// Príkaz, ktorým sa cena získa (do hlášok v reporte)
+const prikaz = (test, scenar) => `npx playwright test --project=poistenie ${test} -g "${scenar.id} "`;
 
 // Je zápis (poisťovňa alebo netfinancie) ešte platný?
 function platny(zapis) {
@@ -100,7 +149,7 @@ function popisVeku(zapis) {
   return zapis?.zistene ? `z ${datum(zapis.zistene)}` : 'bez dátumu';
 }
 
-module.exports = { PRIECINOK, PLATNOST_DNI, uloz, nacitaj, platny, popisVeku, odtlacok };
+module.exports = { PRIECINOK, PLATNOST_DNI, uloz, nacitaj, platny, popisVeku, odtlacok, prikaz };
 
 // =============================================================
 // Kontrola kariet na poistenie.sk voči cenníku
@@ -129,6 +178,8 @@ async function porovnajKarty(page, api, scenar, karty, testInfo) {
   const k = require('./kalkulacka');
   const nf = require('./netfinancie');
   const union = require('./union');
+
+  const { POISTOVNE } = require('./ziskanie');
 
   const vysledok = { subor: `ceny-poistovni/${scenar.id}.json`, problem: null, tabulka: [], chybajuce: [], navyse: [] };
   const prilož = () => testInfo.attach('cennik-porovnanie.json', {
@@ -207,6 +258,14 @@ async function porovnajKarty(page, api, scenar, karty, testInfo) {
     }
   }
 
+  // Zobrazená poisťovňa, ktorej cenu z webu ešte nikto nezískal → varovanie, čo spustiť
+  for (const z of new Set(naPorovnanie.map(p => nf.znacka(p.api.poistovna)))) {
+    const p = Object.values(POISTOVNE).find(x => x.znacka === z);
+    if (!p || p.cezNetfinancie || data.poistovne?.[z] || p.nepodporovane(scenar)) continue;
+    testInfo.annotations.push({ type: 'varovanie', description:
+      `Cenník nemá cenu z webu ${p.nazov} – získaš ju: ${prikaz(p.subor, scenar)}` });
+  }
+
   const stare = new Set();
   await test.step('Cenník: ceny', async () => {
     for (const p of naPorovnanie) {
@@ -260,7 +319,7 @@ async function porovnajKarty(page, api, scenar, karty, testInfo) {
   if (stare.size) {
     testInfo.annotations.push({ type: 'varovanie', description:
       `Cenník je starší ako ${PLATNOST_DNI} dní (${[...stare].join(', ')}) – ceny sa porovnali, ale mohli sa medzitým zmeniť. ` +
-      'Obnov ho: npm run test:vsetky' });
+      `Obnov ho: ${prikaz('ziskanie-cien', scenar)}` });
   }
   return vysledok;
 }

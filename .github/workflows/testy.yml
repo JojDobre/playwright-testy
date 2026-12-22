@@ -12,7 +12,7 @@
 #   validacia    validácia formulára (krok 1 aj 3)   – bez cenníka
 #
 # Cenník = súbory ceny-poistovni/*.json v repozitári (obnovuješ ich lokálne
-# cez npm run test:vsetky a pushneš). Pravidlá: helpers/cennik.js → porovnajKarty.
+# cez npm run ceny a pushneš). Pravidlá: helpers/cennik.js → porovnajKarty.
 #
 # Výsledok: web (GitHub Pages) https://jojdobre.github.io/playwright-testy/
 #   – zoznam behov, pri každej sade počty a padnuté testy, klik = celý report

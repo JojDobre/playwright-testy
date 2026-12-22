@@ -1,17 +1,17 @@
 // =============================================================
-// Porovnanie cien: poistenie.sk vs. online kalkulačky poisťovní
+// Porovnanie cien: poistenie.sk vs. cieľová poisťovňa scenára
 // =============================================================
 //
-// Pre každý scenár, ktorého cieľová poisťovňa má kalkulačku (AXA,
-// Allianz, Európska):
-//   (AXA zatiaľ DOČASNE cez netfinancie.sk – viď AXA_CEZ_NETFINANCIE)
+// Pre každý scenár, ktorého cieľová poisťovňa má cenu v cenníku (AXA cez
+// netfinancie.sk, Allianz, Európska):
 //   1. vypočíta ceny na poistenie.sk (rovnako ako kalkulacka-scenare.spec.js)
-//   2. v novej karte prehliadača vyplní kalkulačku poisťovne
+//   2. ceny poisťovne načíta z cenníka ceny-poistovni/<ID>.json
+//      (web poisťovne sa tu NEVOLÁ – to robia testy ziskanie-cien/)
 //   3. porovná každý produkt: poistenie.sk  vs.  bežná cena (pred zľavou)
 //      Produkt, ktorý ponúka len jedna strana, je tiež chyba.
 //
-// Scenáre, ktoré kalkulačka nevie (napr. celoročné), sa preskočia s dôvodom.
-// Union a Groupama zatiaľ kalkulačku nemajú.
+// Scenáre, ktoré poisťovňa online nevie, sa preskočia s dôvodom.
+// Union (výber krytia na karte) porovnáva porovnanie-vsetky.spec.js.
 
 const { test, expect } = require('@playwright/test');
 const scenare = [
@@ -19,45 +19,37 @@ const scenare = [
   ...require('./data/scenare-rozsirene'),
 ];
 const k = require('./helpers/kalkulacka');
-const axa = require('./helpers/axa');
-const allianz = require('./helpers/allianz');
-const europska = require('./helpers/europska');
-const nf = require('./helpers/netfinancie');
-
-// Kliknutie / vyplnenie na webe poisťovne nesmie čakať donekonečna (bez limitu by
-// čakalo až do konca testu = 15 min a vyzeralo by to ako zaseknuté). Po 30 s akcia
-// zlyhá, kalkulačka danej poisťovne sa zapíše ako chyba a test pokračuje ďalej.
-test.use({ actionTimeout: 30_000, navigationTimeout: 60_000 });
-
-// DOČASNE: AXA sa porovnáva s netfinancie.sk namiesto webu AXA
-// (web AXA má iné zľavy a prepočet nesedel). Návrat na web AXA:
-// nastav AXA_CEZ_NETFINANCIE = false.
-const AXA_CEZ_NETFINANCIE = true;
+const cennik = require('./helpers/cennik');
+const { POISTOVNE, zCennika } = require('./helpers/ziskanie');
 
 const KALKULACKY = [
-  AXA_CEZ_NETFINANCIE
-    ? { nazov: 'AXA (netfinancie)', poistovna: 'AXA ASSISTANCE', vypocitaj: nf.kalkulackaCez('AXA'), nepodporovane: () => null }
-    : { nazov: 'AXA', poistovna: 'AXA ASSISTANCE', vypocitaj: axa.vypocitajAxa, nepodporovane: axa.nepodporovane },
-  { nazov: 'Allianz', poistovna: 'ALLIANZ', vypocitaj: allianz.vypocitajAllianz, nepodporovane: allianz.nepodporovane },
-  { nazov: 'Európska', poistovna: 'EUROPSKA CESTOVNA POISTOVNA', vypocitaj: europska.vypocitajEuropska, nepodporovane: europska.nepodporovane, volitelny: europska.volitelny },
+  { ...POISTOVNE.axa, nazov: 'AXA (netfinancie)', poistovna: 'AXA ASSISTANCE' },
+  { ...POISTOVNE.allianz, poistovna: 'ALLIANZ' },
+  { ...POISTOVNE.europska, poistovna: 'EUROPSKA CESTOVNA POISTOVNA' },
 ];
 
 const kalkulackaPre = scenar =>
   KALKULACKY.find(kal => k.normalizuj(scenar.poistovna).includes(kal.poistovna));
 
-test.describe('Porovnanie cien – poistenie.sk vs kalkulačky poisťovní', () => {
-  test.describe.configure({ mode: 'parallel', timeout: 300_000 });
+test.describe('Porovnanie cien – poistenie.sk vs cieľová poisťovňa', () => {
+  test.describe.configure({ mode: 'parallel', timeout: 180_000 });
 
   for (const scenar of scenare) {
     const kal = kalkulackaPre(scenar);
     if (!kal) continue;
 
-    test(`${scenar.id} – ${scenar.popis} – vs ${kal.nazov}`, async ({ page, context }, testInfo) => {
+    test(`${scenar.id} – ${scenar.popis} – vs ${kal.nazov}`, async ({ page }, testInfo) => {
       // Vstupné dáta pre tabuľku výsledkov (reporters/tabulka-reporter.js)
       await testInfo.attach('scenar.json', { contentType: 'application/json', body: JSON.stringify(scenar) });
 
       const dovod = kal.nepodporovane(scenar);
       test.skip(!!dovod, dovod);
+
+      // Bez ceny v cenníku nie je s čím porovnávať → hneď chyba s príkazom, čo spustiť
+      const { data, problem } = cennik.nacitaj(scenar);
+      expect(problem, problem ?? '').toBeNull();
+      const zaznam = zCennika(data, kal);
+      expect(zaznam, `Cenník nemá cenu ${kal.nazov} – získaj ju: ${cennik.prikaz(kal.subor, scenar)}`).not.toBeNull();
 
       // ---------- 1. poistenie.sk ----------
       const api = k.sledujApi(page);
@@ -84,14 +76,16 @@ test.describe('Porovnanie cien – poistenie.sk vs kalkulačky poisťovní', () 
         testInfo.annotations.push({ type: 'varovanie', description: k.popisChyb(api) });
       }
       if (!Object.keys(cenyPoistenie).length) {
-        // Chyba sa zapíše, ale kalkulačku aj tak spustíme – uvidíme, čo poisťovňa ponúka
+        // Chyba sa zapíše, ale porovnanie pokračuje – uvidíme, čo poisťovňa ponúka
         expect.soft(Object.keys(cenyPoistenie).length,
           `poistenie.sk neukázalo žiadnu ponuku ${kal.nazov}.\n${k.popisChyb(api)}`).toBeGreaterThan(0);
       }
 
-      // ---------- 2. kalkulačka poisťovne ----------
-      const stranka = await context.newPage();
-      const cenyKalkulacka = await test.step(`${kal.nazov} – online kalkulačka`, () => kal.vypocitaj(stranka, scenar));
+      // ---------- 2. ceny poisťovne z cenníka ----------
+      const cenyKalkulacka = zaznam.ceny;
+      testInfo.annotations.push({ type: cennik.platny(zaznam.zapis) ? 'poznámka' : 'varovanie', description:
+        `Ceny ${kal.nazov} sú z cenníka ceny-poistovni/${scenar.id}.json ${cennik.popisVeku(zaznam.zapis)}` +
+        (cennik.platny(zaznam.zapis) ? '' : ` – staršie ako ${cennik.PLATNOST_DNI} dní, obnov ich: ${cennik.prikaz(kal.subor, scenar)}`) });
 
       // ---------- 3. porovnanie ----------
       const produkty = [...new Set([...Object.keys(cenyPoistenie), ...Object.keys(cenyKalkulacka)])];

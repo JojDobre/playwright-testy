@@ -13,3 +13,7 @@ europska-komplex-results.json
 
 # Lokálne nastavenia a tajné údaje
 .env
+
+# Dočasné súbory pri zápise cenníka
+ceny-poistovni/*.zamok/
+ceny-poistovni/*.tmp

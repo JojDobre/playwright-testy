@@ -89,7 +89,13 @@ async function vyplnNetfinancie(page, scenar) {
   });
 
   await test.step(rocne ? 'Na celý rok' : 'Na jednu cestu', async () => {
-    await page.locator(id(`FieldRadioButtons|productTypeCode|${rocne ? 5 : 4}`)).click();
+    // Klik hneď po otvorení sa môže stratiť (stránka ešte neožila) → opakovať,
+    // kým dlaždica nie je naozaj vybraná (vybraná má výplň bg-interactive-pastel)
+    const dlazdica = page.locator(id(`FieldRadioButtons|productTypeCode|${rocne ? 5 : 4}`));
+    await expect(async () => {
+      await dlazdica.click({ timeout: 3_000 });
+      await expect(dlazdica).toHaveClass(/bg-interactive-pastel/, { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
   });
 
   await test.step(`Destinácia: ${ciel(scenar)}`, async () => {

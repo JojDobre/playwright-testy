@@ -32,11 +32,11 @@
 // nákladov každej osoby, odráta 15 % a sčíta. Či ide o rodinu, rozhoduje
 // rovnaké pravidlo ako na webe Union (RODINA_UNION nižšie).
 //
-// Celoročné poistenie: kalkulačka Union ukáže cenu až po zadaní e-mailu
-// a telefónu (ozve sa operátor) → zatiaľ sa preskakuje.
+// Celoročné poistenie má na webe Union vlastnú stránku → helpers/union-rocne.js
 
 const { test, expect } = require('@playwright/test');
 const { cenaVCentoch, terminCesty, normalizuj } = require('./kalkulacka');
+const rocne = require('./union-rocne');
 
 const URL = 'https://www.union.sk/cestovne-poistenie-online/';
 const PRODUKT = 'UniTravel krátkodobé cestovné poistenie';
@@ -87,7 +87,7 @@ const poZlave = centy => Math.floor((centy * (100 - RODINNA_ZLAVA) + 50) / 100);
 
 // Povolený rozdiel (centy): Union počíta rodinnú zľavu z nezaokrúhlenej ceny osoby,
 // web vracia zaokrúhlenú → pri rodine môže vyjsť o cent na osobu inak.
-const tolerancia = scenar => (scenar.rodina && rodinaUnion(scenar) ? scenar.veky.length : 0);
+const tolerancia = scenar => (scenar.typCesty === 1 && scenar.rodina && rodinaUnion(scenar) ? scenar.veky.length : 0);
 
 const BALIK = { zah_a: 'Klasik', zah_b: 'Komfort', zah_c: 'Premium' };
 
@@ -102,7 +102,7 @@ function krajina(scenar) {
 
 // Čo Union online nevie vypočítať → kalkulačka sa preskočí s týmto dôvodom
 function nepodporovane(scenar) {
-  if (scenar.typCesty === 2) return 'celoročné poistenie Union ukáže cenu až po zadaní e-mailu a telefónu – zatiaľ sa neporovnáva';
+  if (scenar.typCesty === 2) return rocne.nepodporovane(scenar);
   if (scenar.destinacia.nazov === 'Slovensko') return 'Union má pre Slovensko iné balíky (hory / mimo hôr) – zatiaľ sa neporovnáva';
   if (scenar.destinacia.zona && !ZONY[scenar.destinacia.zona]) return `zóna ${scenar.destinacia.zona} nemá zástupnú krajinu`;
   if (scenar.veky.length > MAX_OSOB) return `Union online poistí najviac ${MAX_OSOB} osôb`;
@@ -216,6 +216,7 @@ async function vyplnUnion(page, scenar) {
 }
 
 async function vypocitajUnion(page, scenar) {
+  if (scenar.typCesty === 2) return rocne.vypocitajUnionRocne(page, scenar);
   await test.step('Union – vyplnenie kalkulačky', () => vyplnUnion(page, scenar));
 
   return test.step('Union – ceny balíkov', async () => {
@@ -303,4 +304,7 @@ async function doplnPoistenie(page, api) {
   return vysledok;
 }
 
-module.exports = { tolerancia, vypocitajUnion, vyplnUnion, nepodporovane, nemaNaWebe, doplnPoistenie, PRODUKT };
+// Produkty, ktorých cenu vie web Union (názvy ako v cenníku)
+const NAZVY = KRYTIE_NA_WEBE.map(nazovProduktu);
+
+module.exports = { NAZVY, tolerancia, vypocitajUnion, vyplnUnion, nepodporovane, nemaNaWebe, doplnPoistenie, PRODUKT };
