@@ -150,10 +150,9 @@ async function pretekanie(page) {
 
 // Známe chyby webu, ktoré rozširujú stránku – nehlásia sa ako nová chyba,
 // len ako varovanie v reporte. Keď ich vývojári opravia, riadok vymaž.
-const ZNAME_PRETEKANIE = {
-  '.calculation-result-benefit::before':
-    'skryté tooltipy pri výhodách balíčka (button.calculation-result-benefit::before) rozširujú stránku',
-};
+// Tvar: { 'CSS selektor': 'popis chyby' }. Momentálne žiadna (tooltipy pri výhodách
+// balíčka zmizli s novým krokom 2).
+const ZNAME_PRETEKANIE = {};
 
 // Skryje známe chyby (CSS aj v shadow DOM) a zistí, či stránka ešte preteká
 async function pretekanieBezZnamych(page) {
@@ -218,8 +217,8 @@ async function skontrolujKarty(page, api, scenar, popis) {
 
     for (const karta of zoznam) {
       const a = api.ceny.get(`${karta.produktId}|${karta.opakovaneCesty ? 2 : scenar.typCesty}`);
-      const nazov = a ? `${a.poistovna} – ${a.produkt}${karta.opakovaneCesty ? ' (opakované cesty)' : ''}` : `produkt ${karta.produktId}`;
-      const el = page.locator(`article[data-test-id="Step2.CalculationResult.${karta.produktId}${karta.opakovaneCesty ? '.repeatedTrips' : ''}"]`);
+      const nazov = a ? `${a.poistovna} – ${a.nazov}${karta.opakovaneCesty ? ' (opakované cesty)' : ''}` : `produkt ${karta.produktId}`;
+      const el = page.locator(`article[data-test-id="${karta.testId}"]`);
 
       // Každý krok má vlastný časový limit – neviditeľná karta je chyba, nie zaseknutý test
       const viditelna = await el.scrollIntoViewIfNeeded({ timeout: 10_000 }).then(() => true, () => false);
@@ -231,7 +230,7 @@ async function skontrolujKarty(page, api, scenar, popis) {
         `${nazov}: karta sa zmestí na šírku obrazovky (x ${Math.round(box?.x)}, šírka ${Math.round(box?.width)} px, obrazovka ${width} px, ${popis})`)
         .toBe(true);
 
-      await expect.soft(el.locator(`[data-test-id="Step2.CalculationResult.Price.${karta.produktId}"]`),
+      await expect.soft(el.locator(`[data-test-id="${karta.cenaId}"]`),
         `${nazov}: cena je viditeľná (${popis})`).toBeVisible({ timeout: 5_000 });
 
       const kupit = el.getByRole('button', { name: /Poistiť online/i }).first();

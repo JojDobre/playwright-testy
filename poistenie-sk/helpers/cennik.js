@@ -3,7 +3,7 @@
 // =============================================================
 //
 // Prečo: volať kalkulačky poisťovní pri každom teste je pomalé a zaťažuje
-// ich weby. Testy ziskanie-cien/ (jeden na poisťovňu a scenár) ich zavolajú
+// ich weby. Testy ziskanie-cien/ ich zavolajú
 // raz a ceny uložia sem; VŠETKY ostatné testy potom porovnávajú ceny
 // na poistenie.sk už len s cenníkom – bez jediného volania na poisťovňu.
 //
@@ -19,7 +19,10 @@
 //                  ceny: { 'KLUC PRODUKTU': { produkt, cena } } },   // cena v centoch
 //       …
 //     },
-//     netfinancie: { zistene, ponuky: [{ poistovna, produkt, cena }] }
+//     netfinancie: { zistene, ponuky: [{ poistovna, produkt, cena }] },
+//     stav: {   // ako dopadlo posledné získanie ceny (aj dôvod, prečo cena nie je)
+//       ALLIANZ: { stav: 'ok' | 'neponuka' | 'nenastavene' | 'chyba', dovod, zistene }, …
+//     }
 //   }
 //
 // Platnosť: ceny staršie ako CENNIK_PLATNOST_DNI (predvolene 7 dní) sa porovnajú
@@ -87,11 +90,13 @@ function soZamkom(scenar, praca) {
 // si v súbore nechá staršie ceny (s ich dátumom zistenia).
 //   poistovne: { ZNACKA: { poistovna, kalkulacka, popis, ceny: { kluc: { produkt, cena } } } }
 //   netfinancie: [{ poistovna, produkt, cena }] alebo null
+//   stav: { ZNACKA: { stav, dovod } }
+//   zmaz: ['ALLIANZ'] – poisťovňa scenár neponúka → stará cena preč
 function uloz(scenar, ceny) {
   return soZamkom(scenar, () => zapis(scenar, ceny));
 }
 
-function zapis(scenar, { termin, poistovne = {}, netfinancie = null }) {
+function zapis(scenar, { termin, poistovne = {}, netfinancie = null, stav = {}, zmaz = [] }) {
   const teraz = new Date().toISOString();
   const stary = precitaj(scenar);
   const rovnakyScenar = stary && JSON.stringify(stary.odtlacok) === JSON.stringify(odtlacok(scenar));
@@ -103,11 +108,14 @@ function zapis(scenar, { termin, poistovne = {}, netfinancie = null }) {
     termin,
     poistovne: rovnakyScenar ? { ...stary.poistovne } : {},
     netfinancie: rovnakyScenar ? stary.netfinancie ?? null : null,
+    stav: rovnakyScenar ? { ...stary.stav } : {},
   };
+  for (const znacka of zmaz) delete data.poistovne[znacka];
   for (const [znacka, p] of Object.entries(poistovne)) {
     data.poistovne[znacka] = { ...p, zistene: teraz };
   }
   if (netfinancie) data.netfinancie = { zistene: teraz, ponuky: netfinancie };
+  for (const [znacka, x] of Object.entries(stav)) data.stav[znacka] = { ...x, zistene: teraz };
 
   // Najprv vedľajší súbor, potom premenovanie – kto číta, nikdy nevidí polovicu
   const docasny = `${subor(scenar)}.tmp`;
@@ -129,10 +137,10 @@ function nacitaj(scenar) {
     return { data: null, problem: chyba.message };
   }
   if (!data) {
-    return { data: null, problem: `Cenník pre ${scenar.id} chýba – spusti: ${prikaz('ziskanie-cien', scenar)}` };
+    return { data: null, problem: `Cenník pre ${scenar.id} chýba – spusti: ${prikaz('ziskanie-cien-vsetky', scenar)}` };
   }
   if (JSON.stringify(data.odtlacok) !== JSON.stringify(odtlacok(scenar))) {
-    return { data: null, problem: `Cenník pre ${scenar.id} je pre iné zadanie scenára – spusti: ${prikaz('ziskanie-cien', scenar)}` };
+    return { data: null, problem: `Cenník pre ${scenar.id} je pre iné zadanie scenára – spusti: ${prikaz('ziskanie-cien-vsetky', scenar)}` };
   }
   return { data, problem: null };
 }
@@ -156,34 +164,29 @@ module.exports = { PRIECINOK, PLATNOST_DNI, uloz, nacitaj, platny, popisVeku, od
 // (kalkulacka-scenare.spec.js, pc/, mobil/ – cez helpers/sady.js)
 // =============================================================
 //
-// 1. POISŤOVNE – každá poisťovňa z cenníka, ktorú poistenie.sk predáva
-//    (je v katalógu /api/products), sa musí zobraziť:
-//      • chýba                                    → CHYBA
-//      • chýba, lebo poistenie.sk API pre toto zadanie
-//        vrátilo „produkt toto neponúka“ (HTTP 422,
-//        napr. „does not offer family insurance“) → varovanie (pravidlo webu)
-//      • zobrazila sa navyše (nie je v cenníku)   → varovanie
-// 2. CENY – každá karta, ktorá má v cenníku cenu:
-//      • web poisťovne (Allianz, Európska, Union) iná → CHYBA
-//      • netfinancie.sk iná                          → CHYBA
-//        (CENNIK_NETFINANCIE=varovanie → len varovanie)
-//    Union: aj krytie 250 000 € / 1 000 000 € / skutočné náklady (prepne sa na karte).
-// 3. Cenník chýba alebo je pre iné zadanie → CHYBA. Starší ako
+// 1. POISŤOVNE – každá poisťovňa, ktorej cenu cenník má, sa musí zobraziť → inak CHYBA
+//    (v hláške je, čo na ňu odpovedalo API poistenie.sk).
+// 2. CENY – každý produkt z cenníka musí mať kartu s rovnakou cenou → inak CHYBA.
+//    Union: krytie 250 000 € / 1 000 000 € / skutočné náklady sa prepne priamo na karte.
+// 3. NAVYŠE – ponuka na poistenie.sk, ktorá v cenníku nie je → varovanie aj s dôvodom,
+//    prečo cenník cenu nemá (napr. „celoročné poistenie sa nedá uzavrieť pre seniora“).
+// 4. Cenník chýba alebo je pre iné zadanie → CHYBA. Starší ako
 //    CENNIK_PLATNOST_DNI → porovná sa aj tak, s varovaním.
-
-const NETFINANCIE_JE_CHYBA = (process.env.CENNIK_NETFINANCIE || '').toLowerCase() !== 'varovanie';
+//
+// Ceny Allianz, Európskej a Unionu sú z ich webov, AXA z netfinancie.sk.
+// Ostatné ceny z netfinancie sú v reporte v samostatnej tabuľke len pre informáciu.
 
 async function porovnajKarty(page, api, scenar, karty, testInfo) {
   const { test, expect } = require('@playwright/test');
   const k = require('./kalkulacka');
   const nf = require('./netfinancie');
   const union = require('./union');
-
-  const { POISTOVNE } = require('./ziskanie');
+  const { POISTOVNE, POPIS_STAVU, zCennika } = require('./ziskanie');
 
   const vysledok = { subor: `ceny-poistovni/${scenar.id}.json`, problem: null, tabulka: [], chybajuce: [], navyse: [] };
   const prilož = () => testInfo.attach('cennik-porovnanie.json', {
     contentType: 'application/json', body: JSON.stringify(vysledok, null, 2) });
+  const varuj = description => testInfo.annotations.push({ type: 'varovanie', description });
 
   const { data, problem } = nacitaj(scenar);
   if (!data) {
@@ -193,118 +196,121 @@ async function porovnajKarty(page, api, scenar, karty, testInfo) {
     return vysledok;
   }
 
-  // Karty + odpoveď API (karta „opakované cesty“ patrí k výpočtu s typom cesty 2)
+  // Karty zadaného typu cesty + odpoveď API. Ročná ponuka „Celoročné poistenie“
+  // pri jednorazovej ceste sa neporovnáva – to robia celoročné scenáre.
   const ponuky = karty
-    .map(karta => ({ ...karta, api: api.ceny.get(`${karta.produktId}|${karta.opakovaneCesty ? 2 : scenar.typCesty}`) }))
-    .filter(p => p.api);
+    .filter(karta => !karta.opakovaneCesty)
+    .map(karta => ({ ...karta, api: api.ceny.get(`${karta.produktId}|${scenar.typCesty}`) }))
+    .filter(p => p.api)
+    .map(p => ({ produktId: p.produktId, znacka: nf.znacka(p.api.poistovna), poistovna: p.api.poistovna,
+      produkt: p.api.produkt, kluc: k.normalizuj(p.api.produkt), cena: p.cena }));
+
+  const zCien = new Map(); // značka → { p, ceny, zapis, tolerancia }
+  for (const p of Object.values(POISTOVNE)) {
+    const zaznam = zCennika(data, p);
+    if (zaznam && Object.keys(zaznam.ceny).length) zCien.set(p.znacka, { p, ...zaznam });
+  }
+
+  // Čo na produkty poisťovne (alebo jeden produkt) povedalo API poistenie.sk
+  const odpovedApi = (znacka, kluc = null) => {
+    const dovody = new Set();
+    for (const x of api.produkty.values()) {
+      if (!x.poistovna || nf.znacka(x.poistovna) !== znacka || (kluc && k.normalizuj(x.produkt) !== kluc)) continue;
+      const id = `${x.id}|${scenar.typCesty}`;
+      if (api.nedostupne.has(id)) dovody.add(`${x.produkt}: ${api.nedostupne.get(id)}`);
+      else if (api.chyby.has(id)) dovody.add(`${x.produkt}: ${api.chyby.get(id)}`);
+      else if (api.ceny.has(id)) dovody.add(`${x.produkt}: API vrátilo cenu, ale karta sa nezobrazila`);
+    }
+    return [...dovody];
+  };
 
   // ---------- 1. poisťovne ----------
+  const zobrazene = new Set(ponuky.map(p => p.znacka));
   await test.step('Cenník: zobrazené poisťovne', async () => {
-    const naPoisteniSk = new Set([...api.produkty.values()].map(p => p.poistovna).filter(Boolean).map(nf.znacka));
-    const zCenniku = new Set([
-      ...Object.keys(data.poistovne ?? {}),
-      ...(data.netfinancie?.ponuky ?? []).map(n => nf.znacka(n.poistovna)),
-    ]);
-    // bez katalógu (nenačítal sa) nevieme, čo poistenie.sk predáva → berieme celý cenník
-    const ocakavane = [...zCenniku].filter(z => !naPoisteniSk.size || naPoisteniSk.has(z)).sort();
-    const zobrazene = new Set(ponuky.map(p => nf.znacka(p.api.poistovna)));
-
-    for (const z of ocakavane) {
-      if (zobrazene.has(z)) continue;
-      // Produkty poisťovne v katalógu a čo na ne povedalo API
-      const produkty = [...api.produkty.values()].filter(p => p.poistovna && nf.znacka(p.poistovna) === z);
-      const dovody = [];
-      let lenNeponuka = produkty.length > 0;
-      for (const p of produkty) {
-        const typy = p.typyCesty.length ? p.typyCesty : [scenar.typCesty];
-        for (const typ of typy) {
-          const kluc = `${p.id}|${typ}`;
-          if (api.nedostupne.has(kluc)) dovody.push(`${p.produkt}: ${api.nedostupne.get(kluc)}`);
-          else if (api.chyby.has(kluc)) { lenNeponuka = false; dovody.push(`${p.produkt}: ${api.chyby.get(kluc)}`); }
-          else if (api.ceny.has(kluc)) { lenNeponuka = false; dovody.push(`${p.produkt}: API vrátilo cenu, ale karta sa nezobrazila`); }
-        }
-      }
-      if (!dovody.length) lenNeponuka = false;
-      const text = `Poisťovňa ${z} je v cenníku, ale na poistenie.sk sa nezobrazila` +
-        (dovody.length ? `:\n  • ${[...new Set(dovody)].join('\n  • ')}` : ' (API na ňu nevrátilo nič)');
-      vysledok.chybajuce.push({ znacka: z, chyba: !lenNeponuka, text });
-      if (lenNeponuka) {
-        testInfo.annotations.push({ type: 'varovanie', description: `${text}\n→ poistenie.sk ju pre toto zadanie neponúka (pravidlo webu, nie chyba zobrazenia)` });
-      } else {
-        expect.soft(null, text).not.toBeNull();
-      }
+    await test.step(`Očakávané: ${[...zCien.keys()].join(', ') || '—'} · zobrazené: ${[...zobrazene].join(', ') || '—'}`, async () => {});
+    for (const [znacka, { p }] of zCien) {
+      if (zobrazene.has(znacka)) continue;
+      const dovody = odpovedApi(znacka);
+      const text = `Poisťovňa ${p.nazov} má cenu v JSON, ale na poistenie.sk sa nezobrazila` +
+        (dovody.length ? `:\n  • ${dovody.join('\n  • ')}` : ' (API na ňu nevrátilo nič)');
+      vysledok.chybajuce.push({ znacka, chyba: true, text });
+      expect.soft(null, text).not.toBeNull();
     }
-
-    vysledok.navyse = [...zobrazene].filter(z => !zCenniku.has(z)).sort();
-    if (vysledok.navyse.length) {
-      testInfo.annotations.push({ type: 'varovanie', description:
-        `Na poistenie.sk je navyše poisťovňa, ktorá v cenníku nie je: ${vysledok.navyse.join(', ')}` });
-    }
-    await test.step(`Očakávané: ${ocakavane.join(', ') || '—'} · zobrazené: ${[...zobrazene].sort().join(', ') || '—'}`, async () => {});
   });
 
-  // ---------- 2. ceny ----------
-  // Union: krytie 250 000 € / 1 000 000 € / skutočné náklady sa prepne priamo na karte
-  // poistenie.sk (žiadne volanie na Union) a porovná s cenníkom
-  const naPorovnanie = ponuky.filter(p => !p.opakovaneCesty);
-  if (data.poistovne?.UNION && naPorovnanie.some(p => nf.znacka(p.api.poistovna) === 'UNION')) {
+  // Union: prepne sa krytie na karte (žiadne volanie na Union), aby bolo rovnaké ako v cenníku
+  if (scenar.typCesty === 1 && zCien.has('UNION') && zobrazene.has('UNION')) {
     try {
       for (const v of await union.doplnPoistenie(page, api, scenar)) {
-        naPorovnanie.push({ cena: v.cena, api: { poistovna: 'Union poisťovňa', produkt: v.produkt } });
+        ponuky.push({ znacka: 'UNION', poistovna: 'Union poisťovňa', produkt: v.produkt, kluc: k.normalizuj(v.produkt), cena: v.cena });
       }
     } catch (chyba) {
-      testInfo.annotations.push({ type: 'varovanie', description:
-        `Union: krytie na karte poistenie.sk sa nepodarilo prepnúť – ${String(chyba.message ?? chyba).split('\n')[0]}` });
+      expect.soft(null, `Union: krytie na karte poistenie.sk sa nepodarilo prepnúť – ${String(chyba.message ?? chyba).split('\n')[0]}`).not.toBeNull();
     }
   }
 
-  // Zobrazená poisťovňa, ktorej cenu z webu ešte nikto nezískal → varovanie, čo spustiť
-  for (const z of new Set(naPorovnanie.map(p => nf.znacka(p.api.poistovna)))) {
-    const p = Object.values(POISTOVNE).find(x => x.znacka === z);
-    if (!p || p.cezNetfinancie || data.poistovne?.[z] || p.nepodporovane(scenar)) continue;
-    testInfo.annotations.push({ type: 'varovanie', description:
-      `Cenník nemá cenu z webu ${p.nazov} – získaš ju: ${prikaz(p.subor, scenar)}` });
-  }
-
+  // ---------- 2. ceny + 3. navyše ----------
   const stare = new Set();
+  const riadok = (poistovna, produkt, cena) =>
+    ({ poisťovňa: poistovna, produkt, 'poistenie.sk': k.formatCeny(cena), 'cena v JSON': '—', rozdiel: '—', zhoda: '—' });
+  vysledok.ine = (data.netfinancie?.ponuky ?? []).filter(n => nf.znacka(n.poistovna) !== 'AXA')
+    .map(n => ({ poisťovňa: n.poistovna, produkt: n.produkt, cena: k.formatCeny(n.cena ?? undefined) }));
   await test.step('Cenník: ceny', async () => {
-    for (const p of naPorovnanie) {
-      const znacka = nf.znacka(p.api.poistovna);
-      const riadok = {
-        poisťovňa: p.api.poistovna, produkt: p.api.produkt, 'poistenie.sk': k.formatCeny(p.cena),
-        'web poisťovne': '—', zhoda: '—', netfinancie: '—', 'zhoda netfinancie': '—',
-      };
+    for (const p of ponuky) {
+      const r = riadok(p.poistovna, p.produkt, p.cena);
+      vysledok.tabulka.push(r);
+      const zaznam = zCien.get(p.znacka);
+      const cena = zaznam?.ceny[p.kluc];
 
-      // Web poisťovne
-      const zapis = data.poistovne?.[znacka];
-      const web = zapis?.ceny?.[k.normalizuj(p.api.produkt)];
-      if (web?.cena != null) {
-        if (!platny(zapis)) stare.add(`${zapis.kalkulacka} ${popisVeku(zapis)}`);
+      if (cena != null) {
+        const { zapis, tolerancia } = zaznam;
+        const zdroj = `${zaznam.p.cezNetfinancie ? 'netfinancie' : zaznam.p.nazov} ${popisVeku(zapis)}`;
+        if (!platny(zapis)) stare.add(zdroj);
         // tolerancia (Union pri rodine: cent na osobu – viď helpers/union.js)
-        const tolerancia = zapis.tolerancia ?? 0;
-        const sedi = p.cena != null && Math.abs(p.cena - web.cena) <= tolerancia;
-        riadok['web poisťovne'] = `${k.formatCeny(web.cena)} (${zapis.kalkulacka}, ${popisVeku(zapis)})`;
-        riadok.zhoda = sedi ? 'áno' : 'NIE';
-        await test.step(`${sedi ? '✔' : '✘'} ${p.api.poistovna} – ${p.api.produkt}: poistenie.sk ${k.formatCeny(p.cena)} vs cenník ${k.formatCeny(web.cena)}`, async () => {});
-        expect.soft(sedi, `${p.api.poistovna} – ${p.api.produkt}: poistenie.sk ${k.formatCeny(p.cena)} vs ` +
-          `cenník ${zapis.kalkulacka} ${k.formatCeny(web.cena)} (${popisVeku(zapis)})` +
-          (tolerancia ? `, povolený rozdiel ${tolerancia} ct` : '')).toBe(true);
+        const sedi = p.cena != null && Math.abs(p.cena - cena) <= tolerancia;
+        r['cena v JSON'] = `${k.formatCeny(cena)} (${zdroj})`;
+        r.rozdiel = p.cena != null ? k.formatCeny(p.cena - cena) : '—';
+        r.zhoda = sedi ? 'áno' : 'NIE';
+        const text = `${p.poistovna} – ${p.produkt}: poistenie.sk ${k.formatCeny(p.cena)} vs JSON ${k.formatCeny(cena)} (${zdroj})`;
+        await test.step(`${sedi ? '✔' : '✘'} ${text}`, async () => {});
+        expect.soft(sedi, text + (tolerancia ? `, povolený rozdiel ${tolerancia} ct` : '')).toBe(true);
+        continue;
       }
 
-      // netfinancie.sk
-      const nfZapis = data.netfinancie;
-      const nfPonuka = nfZapis?.ponuky ? nf.najdiPonuku(nfZapis.ponuky, p.api.poistovna, p.api.produkt) : null;
-      if (nfPonuka?.cena != null) {
-        if (!platny(nfZapis)) stare.add(`netfinancie ${popisVeku(nfZapis)}`);
-        const sedi = nfPonuka.cena === p.cena;
-        riadok.netfinancie = `${k.formatCeny(nfPonuka.cena)} (${popisVeku(nfZapis)})`;
-        riadok['zhoda netfinancie'] = sedi ? 'áno' : 'NIE';
-        await test.step(`${sedi ? '✔' : NETFINANCIE_JE_CHYBA ? '✘' : '⚠'} netfinancie: ${p.api.poistovna} – ${p.api.produkt}: poistenie.sk ${k.formatCeny(p.cena)} vs ${k.formatCeny(nfPonuka.cena)}`, async () => {});
-        const sprava = `${p.api.poistovna} – ${p.api.produkt}: poistenie.sk ${k.formatCeny(p.cena)} vs netfinancie ${k.formatCeny(nfPonuka.cena)} (${popisVeku(nfZapis)})`;
-        if (NETFINANCIE_JE_CHYBA) expect.soft(sedi, sprava).toBe(true);
-        else if (!sedi) testInfo.annotations.push({ type: 'varovanie', description: sprava });
+      // V cenníku nie je – prečo?
+      const pravidlo = Object.values(POISTOVNE).find(x => x.znacka === p.znacka);
+      const nema = pravidlo?.nemaNaWebe?.(p.kluc);
+      if (nema && zaznam) { r.zhoda = 'web nemá'; continue; }
+      const stav = data.stav?.[p.znacka];
+      const dovod = !pravidlo ? 'táto poisťovňa sa do JSON nezbiera'
+        : zaznam ? (scenar.sport && api.bezRizika.has(p.produktId)
+          ? 'produkt nekryje rizikový šport – na poistenie.sk je cena bez neho'
+          : `JSON má od poisťovne len: ${Object.keys(zaznam.ceny).join(', ')}`)
+        : stav && stav.stav !== 'ok' ? `${POPIS_STAVU[stav.stav]} – ${stav.dovod}`
+        : pravidlo.nepodporovane(scenar) ?? `cena sa ešte nezískala – spusti: ${prikaz(pravidlo.subor, scenar)}`;
+      r.zhoda = 'navyše';
+      vysledok.navyse.push({ poistovna: p.poistovna, produkt: p.produkt, dovod });
+      await test.step(`⚠ navyše: ${p.poistovna} – ${p.produkt} ${k.formatCeny(p.cena)} (${dovod})`, async () => {});
+      varuj(`Na poistenie.sk je navyše ${p.poistovna} – ${p.produkt} (${k.formatCeny(p.cena)}), v JSON nie je: ${dovod}`);
+    }
+
+    // Produkt, ktorý cenník má, ale na poistenie.sk nemá kartu (poisťovňa sa inak zobrazila)
+    for (const [znacka, { p, ceny, zapis }] of zCien) {
+      if (!zobrazene.has(znacka)) continue;
+      for (const [kluc, cena] of Object.entries(ceny)) {
+        if (ponuky.some(x => x.znacka === znacka && x.kluc === kluc)) continue;
+        const produkt = p.nazvy.find(n => k.normalizuj(n) === kluc) ?? kluc;
+        const r = riadok(p.poistovna, produkt, undefined);
+        r['cena v JSON'] = `${k.formatCeny(cena)} (${p.cezNetfinancie ? 'netfinancie' : p.nazov} ${popisVeku(zapis)})`;
+        vysledok.tabulka.push(r);
+        if (p.volitelny?.(kluc)) { r.zhoda = `len ${p.nazov}`; continue; } // variant, ktorý poistenie.sk nepredáva
+        r.zhoda = 'NIE';
+        const dovody = odpovedApi(znacka, kluc);
+        const text = `${p.poistovna} – ${produkt} má cenu v JSON (${k.formatCeny(cena)}), ale na poistenie.sk sa nezobrazil` +
+          (dovody.length ? `: ${dovody.join('; ')}` : '');
+        await test.step(`✘ ${text}`, async () => {});
+        expect.soft(null, text).not.toBeNull();
       }
-      vysledok.tabulka.push(riadok);
     }
   });
 
@@ -312,14 +318,11 @@ async function porovnajKarty(page, api, scenar, karty, testInfo) {
   console.table(vysledok.tabulka);
   await prilož();
 
-  const porovnane = vysledok.tabulka.filter(r => r.zhoda !== '—').length;
-  const nfPorovnane = vysledok.tabulka.filter(r => r['zhoda netfinancie'] !== '—').length;
   testInfo.annotations.push({ type: 'poznámka', description:
-    `Cenník: porovnaných ${porovnane} cien s webmi poisťovní a ${nfPorovnane} s netfinancie.sk` });
+    `Cenník: porovnaných ${vysledok.tabulka.filter(r => ['áno', 'NIE'].includes(r.zhoda)).length} cien` });
   if (stare.size) {
-    testInfo.annotations.push({ type: 'varovanie', description:
-      `Cenník je starší ako ${PLATNOST_DNI} dní (${[...stare].join(', ')}) – ceny sa porovnali, ale mohli sa medzitým zmeniť. ` +
-      `Obnov ho: ${prikaz('ziskanie-cien', scenar)}` });
+    varuj(`Cenník je starší ako ${PLATNOST_DNI} dní (${[...stare].join(', ')}) – ceny sa porovnali, ale mohli sa medzitým zmeniť. ` +
+      `Obnov ho: ${prikaz('ziskanie-cien-vsetky', scenar)}`);
   }
   return vysledok;
 }

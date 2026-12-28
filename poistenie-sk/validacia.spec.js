@@ -47,11 +47,8 @@ test.use({ locale: 'sk-SK', timezoneId: 'Europe/Bratislava' });
 const ZNAME_CHYBY = {
   'neplatný e-mail': 'Hláška „Zadajte e-mail v správnom formáte.“ sa ukáže, ale formulár aj tak pustí do kroku 2.',
   'neplatný telefón': 'Hláška „Zadajte telefón v správnom formáte.“ sa ukáže, ale formulár aj tak pustí do kroku 2.',
-  'odchod o 2 roky': 'Krok 1 dátum prijme, v kroku 2 je 0 ponúk a len všeobecné „Niektoré ponuky sa nepodarilo načítať“.',
-  'jednorazová cesta 400 dní': 'Krok 1 dĺžku cesty neobmedzuje, v kroku 2 je len všeobecné „Niektoré ponuky sa nepodarilo načítať“.',
-  // krok 3
-  'poistník mladší ako 18 rokov': 'Rodné číslo poistníka, ktorý má 16 rokov, web prijme bez hlášky. (Over, či poistník musí byť plnoletý – ak nie, test vymaž.)',
-  'rodné číslo s dátumom narodenia v budúcnosti': 'Rodné číslo s dátumom narodenia v budúcnosti (o rok) web prijme bez hlášky.',
+  'odchod o 2 roky': 'Krok 1 dátum prijme, v kroku 2 je 0 ponúk a len všeobecné „Ponuky sa nepodarilo načítať“.',
+  'jednorazová cesta 400 dní': 'Krok 1 dĺžku cesty neobmedzuje, v kroku 2 je len všeobecné „Ponuky sa nepodarilo načítať“.',
 };
 
 // -------------------------------------------------------------
@@ -283,9 +280,9 @@ test.describe('Validácia – kontakt a limity cesty', () => {
       // počkáme, kým sa ponuky dotočia
       await expect(krok2.locator('.spinner-border')).toHaveCount(0, { timeout: 90_000 });
       const ponuky = await krok2.locator('article[data-test-id^="Step2.CalculationResult."]').count();
-      const vseobecnaChyba = await krok2.getByText('Niektoré ponuky sa nepodarilo načítať').isVisible();
+      const vseobecnaChyba = await krok2.getByText(/ponuky sa nepodarilo načítať/i).first().isVisible();
       expect(vseobecnaChyba && ponuky <= 1,
-        `Krok 2 ukázal ${ponuky} ponúk a len všeobecnú chybu „Niektoré ponuky sa nepodarilo načítať“ – ` +
+        `Krok 2 ukázal ${ponuky} ponúk a len všeobecnú chybu „Ponuky sa nepodarilo načítať“ – ` +
         'používateľ nevie, čo urobil zle. Web má takú cestu odmietnuť už v kroku 1 alebo ju vysvetliť.').toBe(false);
     });
   }
@@ -541,8 +538,8 @@ test.describe('Validácia kroku 3 – Doplňujúce údaje', () => {
     await expect.soft(f.hlaska('IČO')).toHaveText('Zadajte IČO.');
     await expect.soft(f.hlaska('Obchodné meno')).toHaveText('Zadajte obchodné meno.');
     await skontrolujHlasky(f, [
-      ['IČO', '123', 'Zadajte IČO.'],
-      ['IČO', 'abcdefgh', 'Zadajte IČO.'],
+      ['IČO', '123', 'Zadajte IČO v správnom tvare.'],
+      ['IČO', 'abcdefgh', 'Zadajte IČO v správnom tvare.'],
     ]);
     await test.step('Platné IČO doplní obchodné meno z registra', async () => {
       await f.vpis('IČO', '35763469'); // Slovak Telekom, a.s. – verejný údaj z registra

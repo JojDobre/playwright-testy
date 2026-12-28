@@ -259,7 +259,8 @@ async function precitajVysledky(page) {
     if (await stav() === 'captcha') throw new Error('Európska: captcha sa objavila znova');
   }
   if (await nenaslo.first().isVisible().catch(() => false)) {
-    throw new Error(`Európska nenašla žiadny produkt: ${(await nenaslo.first().innerText()).replace(/\s+/g, ' ')}`);
+    // neponuka = odpoveď webu, nie zlyhanie testu (helpers/ziskanie.js)
+    throw Object.assign(new Error(`Európska nenašla žiadny produkt: ${(await nenaslo.first().innerText()).replace(/\s+/g, ' ').trim()}`), { neponuka: true });
   }
 
   const ceny = {};

@@ -17,6 +17,8 @@
 // Vstupné dáta berie z príloh testu:
 //   scenar.json        – scenár (pridá ho test hneď na začiatku)
 //   ponuky.json        – ponuky z poistenie.sk (kalkulacka-scenare.spec.js)
+//   ziskanie.json      – ceny z webov poisťovní + dôvody (ziskanie-cien/)
+//   cennik-porovnanie.json – karty poistenie.sk vs. JSON (helpers/cennik.js)
 //   porovnanie-*.json  – porovnanie s kalkulačkou (porovnanie-kalkulacky.spec.js)
 //                        alebo so všetkými poisťovňami + netfinancie (porovnanie-vsetky.spec.js)
 // =============================================================
@@ -148,6 +150,8 @@ class TabulkaReporter {
       } : null,
       // kalkulacka-scenare.spec.js – porovnanie s cenníkom (ceny-poistovni/*.json)
       cennik: prilohy['cennik-porovnanie.json'] ?? null,
+      // ziskanie-cien/ – ceny z webov poisťovní a dôvody, prečo sa nenašli
+      ziskanie: prilohy['ziskanie.json'] ?? null,
       pokus: result.retry,
       // snímky len pri páde (aj pri známej chybe)
       snimky: result.status === 'passed' && test.expectedStatus !== 'failed' ? [] : this.skopirujSnimky(test, result),
@@ -243,6 +247,8 @@ function html(data) {
   tr.failed, tr.timedOut { background: #fff5f6; }
   tr.riadok:hover { background: #e8f1fb; cursor: pointer; }
   td.dovod { max-width: 520px; white-space: pre-wrap; }
+  td.cena { white-space: pre-wrap; max-width: 520px; }
+  .karta .info { white-space: pre-wrap; }
   td.varovanie { max-width: 280px; white-space: pre-wrap; color: #8a6100; }
   tr.detail > td { background: #fafafa; padding: 10px 14px; }
   .detail h3 { margin: 8px 0 4px; font-size: 13px; }
@@ -339,6 +345,7 @@ const STLPCE = [
   ['dovod', 'Dôvod', r => r.dovod],
   ['cena', 'Cena / zhoda', r => r.porovnanie?.kalkulacky ? zhodaVsetky(r.porovnanie)
     : r.porovnanie ? 'zhoda ' + r.porovnanie.tabulka.filter(t => t.zhoda === 'áno').length + '/' + r.porovnanie.tabulka.filter(t => !/^len /.test(t.zhoda)).length
+    : r.ziskanie ? r.ziskanie.suhrn.join('\\n')
     : [r.cena, cennikSuhrn(r)].filter(Boolean).join(' · ')],
   ['varovanie', 'Varovania', r => r.varovania.length ? r.varovania.length + '× ' + r.varovania[0].split('\\n')[0] : ''],
   ['trvanie', 'Trvanie', r => (r.trvanie / 1000).toFixed(0) + ' s'],
@@ -353,15 +360,15 @@ function zhodaVsetky(p) {
   return 'web ' + pocet('zhoda') + ' · netfinancie ' + (p.netfinancie ? pocet('zhoda netfinancie') : 'chyba');
 }
 
-// Súhrn porovnania s cenníkom: „cenník 3/3 · netfinancie 1/1“
+// Súhrn porovnania s cenníkom: „JSON 8/8 · CHÝBA ALLIANZ · navyše 1“
 function cennikSuhrn(r) {
   const c = r.cennik;
   if (!c) return '';
   if (c.problem) return 'cenník chýba';
   const pocet = s => { const x = c.tabulka.filter(t => t[s] === 'áno' || t[s] === 'NIE'); return x.filter(t => t[s] === 'áno').length + '/' + x.length; };
   const chyba = (c.chybajuce ?? []).filter(x => x.chyba).map(x => x.znacka);
-  return 'cenník ' + pocet('zhoda') + ' · netfinancie ' + pocet('zhoda netfinancie') +
-    (chyba.length ? ' · CHÝBA ' + chyba.join(', ') : '') + (c.navyse?.length ? ' · navyše ' + c.navyse.join(', ') : '');
+  return 'JSON ' + pocet('zhoda') +
+    (chyba.length ? ' · CHÝBA ' + chyba.join(', ') : '') + (c.navyse?.length ? ' · navyše ' + c.navyse.length : '');
 }
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -414,14 +421,21 @@ function detail(r) {
     h += '<h3>Porovnanie s cenníkom (' + esc(r.cennik.subor) + ')</h3>';
     if (r.cennik.problem) h += '<pre>' + esc(r.cennik.problem) + '</pre>';
     for (const x of r.cennik.chybajuce ?? []) h += '<pre class="' + (x.chyba ? 'nie' : '') + '">' + esc(x.text) + '</pre>';
-    if (r.cennik.navyse?.length) h += '<pre>Navyše (nie sú v cenníku): ' + esc(r.cennik.navyse.join(', ')) + '</pre>';
-    else {
+    if (r.cennik.tabulka.length) {
       const kluce = Object.keys(r.cennik.tabulka[0] ?? {});
       const farba = v => v === 'áno' ? ' class="ano"' : v === 'NIE' ? ' class="nie"' : '';
       h += '<table><tr>' + kluce.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr>' +
         r.cennik.tabulka.map(t => '<tr>' + kluce.map(k => '<td' + (/^zhoda/.test(k) ? farba(t[k]) : '') + '>' + esc(t[k]) + '</td>').join('') + '</tr>').join('') + '</table>';
     }
   }
+  const tab = (riadky, trieda) => '<table><tr>' + Object.keys(riadky[0]).map(k => '<th>' + esc(k) + '</th>').join('') + '</tr>' +
+    riadky.map(t => '<tr class="' + trieda(t) + '">' + Object.values(t).map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</table>';
+  const ine = r.ziskanie?.ine ?? r.cennik?.ine ?? [];
+  if (r.ziskanie) {
+    h += '<h3>Ceny z webov poisťovní (' + esc(r.ziskanie.subor) + ')</h3>' +
+      tab(r.ziskanie.tabulka, t => t.stav === 'cena nájdená' ? 'ano' : t.stav === 'CHYBA' ? 'nie' : '');
+  }
+  if (ine.length) h += '<h3>Ostatné ponuky na netfinancie.sk (len pre informáciu)</h3>' + tab(ine, () => '');
   if (r.ponuky?.length) {
     h += '<h3>Ponuky na poistenie.sk (' + r.ponuky.length + ')</h3><table><tr><th>Poisťovňa</th><th>Produkt</th><th>Cena na stránke</th><th>Cena z API</th><th>Zhoda</th></tr>' +
       r.ponuky.map(p => '<tr class="' + (p.cenaStranka === p.cenaApi ? '' : 'nie') + '"><td>' + esc(p.poistovna) + '</td><td>' +

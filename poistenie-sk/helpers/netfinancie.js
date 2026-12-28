@@ -40,12 +40,14 @@ const ALIASY = {
 };
 
 // Celoročné: len zóny
+// Ceny sa odtiaľto berú pre AXA a tá má v zóne „Európa“ aj tieto krajiny
+const EUROPA_AXA = ['Egypt', 'Tunisko', 'Maroko', 'Izrael', 'Gruzínsko'];
 const ZONY_ROCNE = { 252: 'Európa', 253: 'Celý svet', 254: 'Svet bez USA a Kanady' };
 function zonaRocne(scenar) {
   const { zona, nazov } = scenar.destinacia;
   if (zona) return ZONY_ROCNE[zona];
   if (nazov === 'Slovensko') return 'Slovensko';
-  if (EUROPA.includes(nazov) || /Rusk.*Európska časť/.test(nazov)) return 'Európa';
+  if (EUROPA.includes(nazov) || EUROPA_AXA.includes(nazov) || /Rusk.*Európska časť/.test(nazov)) return 'Európa';
   if (['USA', 'Kanada'].includes(nazov)) return 'Celý svet';
   return 'Svet bez USA a Kanady';
 }
@@ -68,7 +70,9 @@ const dpId = d => `dp-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 
 
 // Klik na deň v otvorenom kalendári (podľa potreby posunie mesiac dopredu)
 async function klikniDen(page, d) {
-  const den = page.locator(id(dpId(d))).first();
+  // Deň z vedľajšieho mesiaca (napr. 1. 1. v decembrovom kalendári) je vidno, ale nedá sa
+  // vybrať – nemá dp__pointer → treba prejsť na ďalší mesiac
+  const den = page.locator(`${id(dpId(d))}:has(.dp__pointer)`).first();
   for (let i = 0; i < 14 && !(await den.isVisible().catch(() => false)); i++) {
     await page.getByRole('button', { name: 'Nasledujúci mesiac' }).first().click();
   }
@@ -118,6 +122,8 @@ async function vyplnNetfinancie(page, scenar) {
       await page.locator(id('DatepickerRange|start')).click();
       await klikniDen(page, od);
       await klikniDen(page, doo);
+      await expect(page.locator(id('DatepickerRange|start')).locator('xpath=ancestor-or-self::*[.//input][1]').locator('input').first(),
+        'netfinancie: termín sa nevybral').not.toHaveValue('');
     }
     await page.keyboard.press('Escape');
   });

@@ -96,15 +96,20 @@ test.describe('Poistenie.sk – kalkulačka', () => {
       // ---------- Kontroly ----------
       await test.step('Kontrola: ceny na stránke = ceny z API', () => {
         for (const p of ponuky) {
-          const nazov = `${p.api?.poistovna ?? 'produkt ' + p.produktId} ${p.api?.produkt ?? ''}`;
+          const nazov = `${p.api?.poistovna ?? 'produkt ' + p.produktId} ${p.api?.nazov ?? ''}`;
           expect.soft(p.api, `Karta ${nazov} nemá odpoveď z API`).toBeTruthy();
           expect.soft(p.cena, `Cena ${nazov}`).toBe(p.api?.cena);
           if (p.api && !p.opakovaneCesty) {
             expect.soft(p.text, `Karta ${p.produktId} má zobrazovať ${nazov}`)
-              .toContain(k.normalizuj(p.api.produkt));
+              .toContain(k.normalizuj(p.api.nazov));
           }
         }
       });
+
+      // Najprv porovnanie s cenníkom – kontrola cieľovej poisťovne nižšie test pri chybe ukončí
+      if (POROVNAVAJ_S_CENNIKOM) {
+        await test.step('Kontrola: poisťovne a ceny z cenníka', () => cennik.porovnajKarty(page, api, scenar, karty, testInfo));
+      }
 
       await test.step(`Kontrola: ${scenar.poistovna} ${scenar.produkt ?? ''}`, async () => {
         const ponukyPoistovne = ponuky.filter(p =>
@@ -131,10 +136,6 @@ test.describe('Poistenie.sk – kalkulačka', () => {
           description: `${ciel.api.poistovna} – ${ciel.api.produkt}: ${k.formatCeny(ciel.cena)}`,
         });
       });
-
-      if (POROVNAVAJ_S_CENNIKOM) {
-        await test.step('Kontrola: poisťovne a ceny z cenníka', () => cennik.porovnajKarty(page, api, scenar, karty, testInfo));
-      }
     });
   }
 });

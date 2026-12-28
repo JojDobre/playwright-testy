@@ -28,6 +28,17 @@ function formatCeny(centy) {
   return centy == null ? '—' : (centy / 100).toFixed(2).replace('.', ',') + ' €';
 }
 
+// Union má na poistenie.sk pre rodinu samostatné produkty („UniTravel krátkodobé – rodina“,
+// „UniTravel celoročné – Štandard – rodina“). Je to ten istý produkt s rodinnou tarifou,
+// preto sa v cenníku a porovnaniach volá rovnako ako základný produkt.
+function zakladnyProdukt(nazov) {
+  const text = String(nazov ?? '');
+  const bezRodiny = text.replace(/\s*[–-]\s*rodina\s*$/i, '');
+  if (bezRodiny === text) return text;
+  if (/^UniTravel krátkodobé$/i.test(bezRodiny)) return 'UniTravel krátkodobé cestovné poistenie';
+  return bezRodiny.replace(/\s*–\s*/g, ' - ');
+}
+
 // -------------------------------------------------------------
 // Dátumy: začiatok = zajtra, koniec = začiatok + (dni - 1)
 // -------------------------------------------------------------
@@ -54,10 +65,11 @@ function sledujApi(page) {
   const stav = {
     odoslane: 0,          // koľko požiadaviek na cenu odišlo
     cakajuce: 0,          // koľko ešte nemá odpoveď
-    ceny: new Map(),      // "produktId|typCesty" → { poistovna, produkt, cena }
+    ceny: new Map(),      // "produktId|typCesty" → { poistovna, produkt, nazov, cena }
     chyby: new Map(),     // "produktId|typCesty" → text chyby
     nedostupne: new Map(),// produkty, ktoré pre zadanie neplatia (HTTP 422)
     konzola: [],          // chyby z konzoly prehliadača
+    bezRizika: new Set(), // produkty, pri ktorých sa rizikový šport nedá zvoliť (zapniSporty)
     zaseknute: [],        // karty, ktoré sa stále načítavajú, hoci ich API zlyhalo
     // Katalóg poistenie.sk (GET /api/products a /api/providers pri načítaní stránky):
     // produktId → { id, produkt, poistovna, typyCesty, rodina }
@@ -99,7 +111,8 @@ function sledujApi(page) {
         stav.ceny.set(k, {
           produktId,
           poistovna: telo.providerName,
-          produkt: telo.productName,
+          produkt: zakladnyProdukt(telo.productName), // názov v cenníku
+          nazov: telo.productName,                    // názov na karte
           typCesty: telo.travelTypeId,
           cena: Math.round(telo.finalPrice * 100),
         });
@@ -124,7 +137,7 @@ function sledujApi(page) {
     if (!katalog.produkty) return;
     for (const p of katalog.produkty) {
       stav.produkty.set(String(p.id), {
-        id: String(p.id), produkt: p.name, poistovna: stav.poskytovatelia.get(String(p.providerId)) ?? null,
+        id: String(p.id), produkt: zakladnyProdukt(p.name), poistovna: stav.poskytovatelia.get(String(p.providerId)) ?? null,
         typyCesty: p.travelTypeIds ?? [], rodina: p.familySupported ?? null,
       });
     }
@@ -175,12 +188,6 @@ async function stlac(locator) {
   return jeDotyk(locator) ? locator.tap() : locator.click();
 }
 
-async function zaskrtni(locator) {
-  if (!jeDotyk(locator)) return locator.check();
-  if (!(await locator.isChecked())) await locator.tap();
-  await expect(locator).toBeChecked();
-}
-
 // Skutočná klávesnica (KomplexTestMobile): po ťuknutí do poľa sa vysunie
 // klávesnica – viditeľná časť stránky sa zmenší o jej výšku, pole musí ostať
 // nad klávesnicou a text sa píše po znakoch ako človek.
@@ -227,6 +234,14 @@ async function vpisDatum(locator, text) {
 // KROK 1 – vyplnenie formulára
 // -------------------------------------------------------------
 
+// ID účelu cesty (scenar.ucel) → [skupina na stránke, treba vybrať druh práce?]
+const UCEL = {
+  1: ['tourism', false],
+  2: ['work', true],   // nemanuálna práca
+  4: ['work', true],   // manuálna práca
+  5: ['work', true],   // profesionálny šport
+};
+
 // Otvorí kalkulačku na poistenie.sk a počká na krok 1
 async function otvorKalkulacku(page) {
   await test.step('Otvorenie kalkulačky', async () => {
@@ -259,7 +274,10 @@ async function vyplnKrok1(page, scenar) {
   });
 
   await test.step(`Účel cesty (${scenar.ucel}) a typ poistenia (${scenar.typCesty})`, async () => {
-    await stlac(pole(`Step1.purpose.${scenar.ucel}`));
+    // Účel je v dvoch úrovniach: skupina, pri práci ešte „Druh práce“
+    const [skupina, druhPrace] = UCEL[scenar.ucel];
+    await stlac(pole(`Step1.purposeGroup.${skupina}`));
+    if (druhPrace) await stlac(pole(`Step1.purpose.${scenar.ucel}`));
     await stlac(pole(`Step1.travelType.${scenar.typCesty}`));
   });
 
@@ -282,14 +300,7 @@ async function vyplnKrok1(page, scenar) {
     }
   });
 
-  if (scenar.rodina) {
-    await test.step('Cestujete ako rodina? → áno', async () => {
-      // Prepínač sa ukáže až po zadaní dospelého a dieťaťa; nemá data-test-id
-      const rodina = page.locator('app-wizard-step1').getByLabel('Cestujete ako rodina?');
-      await zaskrtni(rodina);
-      await expect(rodina).toBeChecked();
-    });
-  }
+  // Rodina sa v kroku 1 už nezadáva – rodinnú tarifu ponúkne krok 2 (nastavRodinnuTarifu)
 
   await test.step('Vypočítať ceny', async () => {
     await stlac(pole('Step1.submit'));
@@ -343,41 +354,80 @@ async function pockajNaCeny(page, api, odoslanePred = 0) {
   api.zaseknute = (await spinnery()).filter(jeZlyhana).map(m => m.match(/(\d+)$/)[1]);
 }
 
-// Má API cenu pre cieľovú poisťovňu (a produkt) zo scenára?
-function jeCielNacitany(api, scenar) {
-  return [...api.ceny.values()].some(c =>
-    c.typCesty === scenar.typCesty &&
-    normalizuj(c.poistovna).includes(normalizuj(scenar.poistovna)) &&
-    (!scenar.produkt || normalizuj(c.produkt) === normalizuj(scenar.produkt)));
-}
-
-// Načíta ceny. Pri chybovom banneri klikne „Skúsiť znova“ iba vtedy,
-// keď sa nenačítala cieľová poisťovňa – chyby iných poisťovní sa len zapíšu.
+// Načíta ceny. Keď sa niektorá poisťovňa nenačíta (chybový banner), raz klikne
+// „Skúsiť znova“ – v cenníku sa kontrolujú všetky poisťovne, nielen cieľová.
 async function nacitajCeny(page, api, scenar, odoslanePred = 0) {
   await test.step('Čakanie na všetky ceny', () => pockajNaCeny(page, api, odoslanePred));
 
-  const banner = page.locator('[data-test-id="Step2.errorBanner"]');
-  if (!(await banner.isVisible())) return;
-
-  if (jeCielNacitany(api, scenar)) {
-    await test.step(`Niektoré ponuky sa nenačítali, ${scenar.poistovna} je načítaná → neopakujem`, async () => {});
-  } else {
-    await test.step(`${scenar.poistovna} sa nenačítala → „Skúsiť znova“`, async () => {
+  if (await page.locator('[data-test-id="Step2.errorBanner"]').isVisible()) {
+    await test.step('Niektoré ponuky sa nenačítali → „Skúsiť znova“', async () => {
       const pred = api.odoslane;
       await stlac(page.locator('[data-test-id="Step2.errorBanner.retry"]'));
       await pockajNaCeny(page, api, pred);
     });
   }
+  await nastavRodinnuTarifu(page, scenar);
 }
 
-// Zapne pripoistenie športov (režim „Vlastné pripoistenia“)
+// Union: od 2 osôb web sám ponúkne lacnejšiu rodinnú tarifu namiesto bežnej.
+// Scenár, ktorý nie je rodina (alebo ho za rodinu nepovažuje web Union), ju nesmie mať,
+// inak by sa porovnávala s inou cenou → „Nespĺňame podmienky“ prepne na bežnú tarifu.
+async function nastavRodinnuTarifu(page, scenar) {
+  const { rodinaUnion } = require('./union');
+  if (scenar.rodina && (scenar.typCesty === 2 || rodinaUnion(scenar))) return;
+  const prepinac = page.locator('app-wizard-step2 article .is-family button[data-test-id$=".Family.toggle"]')
+    .filter({ hasText: 'Nespĺňame podmienky' });
+  for (let i = await prepinac.count(); i > 0; i--) {
+    await test.step('Union: scenár nie je rodina → bežná tarifa', () => stlac(prepinac.first()));
+    await expect(prepinac).toHaveCount(i - 1, { timeout: 10_000 });
+  }
+}
+
+// Zapne RIZIKOVÝ šport (to znamená scenar.sport – rovnako sa počíta aj na weboch poisťovní):
+//   1. dlaždica „Šport“ → režim „Rekreačný šport“ (platí pre všetky ponuky, cenu nemení)
+//   2. na každej karte, ktorá má viac kategórií, sa vyberie „Rizikový“ (Union celoročné: „Šport“)
+// Produkty bez tejto voľby (Európska, AXA REFERENCE) ostanú, zapíšu sa do api.bezRizika.
 async function zapniSporty(page, api, scenar) {
-  await test.step('Pripoistenie športov', async () => {
-    await stlac(page.locator('[data-test-id="Step2.Mode.custom"]'));
+  const pole = id => page.locator(`[data-test-id="${id}"]`);
+  await test.step('Šport – režim „Rekreačný šport“', async () => {
+    await stlac(pole('Step2.Tile.sport'));
+    await pole('Step2.Dialog.sportMode.mode').selectOption('recreational');
     api.vymaz();
     const pred = api.odoslane;
-    await zaskrtni(page.locator('[data-test-id="Step2.Bonus.sporty"]'));
+    await stlac(pole('Step2.Dialog.sportMode.confirm'));
+    await expect(pole('Step2.Dialog.sportMode')).toHaveCount(0);
     await nacitajCeny(page, api, scenar, pred);
+  });
+
+  await test.step('Šport – kategória „Rizikový“ na kartách', async () => {
+    for (const karta of await zoznamKariet(page)) {
+      if (karta.opakovaneCesty) continue;
+      const tlacidlo = pole(`${karta.testId}.Sport`);
+      if (!(await tlacidlo.count()) || !/^Zmeniť/.test(await tlacidlo.getAttribute('aria-label') ?? '')) {
+        api.bezRizika.add(karta.produktId);
+        continue;
+      }
+      await stlac(tlacidlo);
+      const kategoria = pole('Step2.Dialog.sportCover.category');
+      await expect(kategoria).toBeVisible();
+      const moznosti = await kategoria.locator('option').evaluateAll(o => o.map(x => ({ id: x.value, text: x.text.trim() })));
+      const rizikovy = moznosti.find(m => /^rizikov/i.test(m.text)) ?? moznosti.find(m => /^šport$/i.test(m.text));
+      if (!rizikovy) {
+        api.bezRizika.add(karta.produktId);
+        await stlac(pole('Step2.Dialog.sportCover.cancel'));
+        continue;
+      }
+      const kluc = `${karta.produktId}|${scenar.typCesty}`;
+      const pred = api.odoslane;
+      await kategoria.selectOption(rizikovy.id);
+      await stlac(pole('Step2.Dialog.sportCover.confirm'));
+      await expect(pole('Step2.Dialog.sportCover')).toHaveCount(0);
+      await pockajNaCeny(page, api, pred);
+      await expect(tlacidlo, `Karta produktu ${karta.produktId}: kategória športu sa nezmenila`).toContainText(rizikovy.text);
+      await expect.poll(async () => cenaVCentoch(await pole(karta.cenaId).innerText()), {
+        message: `Karta produktu ${karta.produktId}: cena po zapnutí rizikového športu = API`, timeout: 15_000,
+      }).toBe(api.ceny.get(kluc)?.cena);
+    }
   });
 }
 
@@ -385,30 +435,32 @@ async function zapniSporty(page, api, scenar) {
 // KROK 2 – čítanie kariet s ponukami
 // -------------------------------------------------------------
 
-async function precitajKarty(page) {
-  const karty = page.locator('article[data-test-id^="Step2.CalculationResult."]');
-  const vysledok = [];
-
-  for (const karta of await karty.all()) {
-    // napr. „Step2.CalculationResult.65“ alebo „Step2.CalculationResult.84.repeatedTrips“
-    const testId = await karta.getAttribute('data-test-id');
+// Ponuky v zozname: „Step2.CalculationResult.65“ alebo „…84.repeatedTrips“
+// (ročná ponuka „Celoročné poistenie“ pri jednorazovej ceste). Karta, ktorá sa
+// nedotočila („…Pending.14“), sa vynechá – je vo varovaniach.
+async function zoznamKariet(page) {
+  const testIds = await page.locator('article[data-test-id^="Step2.CalculationResult."]')
+    .evaluateAll(karty => karty.map(karta => karta.getAttribute('data-test-id')));
+  return testIds.flatMap(testId => {
     const zhoda = testId.match(/CalculationResult\.(\d+)(?:\.(\w+))?$/);
-    if (!zhoda) continue; // napr. „…Pending.14“ – karta, ktorá sa nedotočila (je vo varovaniach)
-    const [, produktId, doplnok] = zhoda;
+    if (!zhoda) return [];
+    const opakovaneCesty = zhoda[2] === 'repeatedTrips';
+    return [{
+      produktId: zhoda[1], opakovaneCesty, testId,
+      cenaId: `Step2.CalculationResult.Price.${zhoda[1]}${opakovaneCesty ? '.alternative' : ''}`,
+    }];
+  });
+}
 
-    const cenaText = await karta
-      .locator(`[data-test-id="Step2.CalculationResult.Price.${produktId}"]`)
+async function precitajKarty(page) {
+  const vysledok = [];
+  for (const karta of await zoznamKariet(page)) {
+    const prvok = page.locator(`article[data-test-id="${karta.testId}"]`);
+    const cenaText = await prvok.locator(`[data-test-id="${karta.cenaId}"]`)
       .innerText({ timeout: 5_000 })
       .catch(() => null);
-
-    vysledok.push({
-      produktId,
-      opakovaneCesty: doplnok === 'repeatedTrips',  // ponuka „Výhodná ponuka: Opakované cesty“
-      text: normalizuj(await karta.innerText()),
-      cena: cenaVCentoch(cenaText),
-    });
+    vysledok.push({ ...karta, text: normalizuj(await prvok.innerText()), cena: cenaVCentoch(cenaText) });
   }
-
   return vysledok;
 }
 

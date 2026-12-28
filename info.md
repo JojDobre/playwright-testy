@@ -17,9 +17,9 @@ Všetky testy poistenie.sk sú v **jednom projekte `poistenie`** – v UI (`npm 
 ```
 poistenie-sk/
   kalkulacka-scenare.spec.js      funkčný test kalkulácie (krok 1 → krok 2)
-  ziskanie-cien/                  ceny z webov poisťovní → JSON; ziskanie-cien-allianz, -europska, -union, -axa
+  ziskanie-cien/                  ceny z webov poisťovní → JSON; ziskanie-cien-vsetky (všetky naraz), -allianz, -europska, -union, -axa
   porovnanie-kalkulacky.spec.js   cena cieľovej poisťovne vs. JSON
-  porovnanie-vsetky.spec.js       všetky ceny vs. JSON (weby poisťovní + netfinancie)
+  porovnanie-vsetky.spec.js       všetky poisťovne a ceny vs. JSON
   validacia.spec.js               validácia formulára – krok 1 aj krok 3
   pc/        pc-chrome, pc-firefox, pc-safari, pc-edge          (TOP 20 na PC)
   mobil/     mobil-telefon-android / -ios, mobil-tablet-android / -ios  (TOP 20)
@@ -42,10 +42,26 @@ Mobily, tablety a PC majú slovenský jazyk a časovú zónu Bratislava (mobily 
 ## Testy
 
 ### `kalkulacka-scenare.spec.js` – základný funkčný test kalkulačky
-TOP 20 + rozšírené scenáre: vyplní krok 1, počká na ceny všetkých poisťovní a overí ich voči odpovedi API (ak sa cieľová nenačíta, raz klikne „Skúsiť znova“), pri športe zapne pripoistenie športov a skontroluje, že sa zobrazila cieľová poisťovňa s cenou. Ceny **nevolá** na weby poisťovní – porovná ich s **cenníkom** (`ceny-poistovni/`, pozri nižšie).
+TOP 20 + rozšírené scenáre: vyplní krok 1, počká na ceny všetkých poisťovní a overí ich voči odpovedi API (ak sa niektorá nenačíta, raz klikne „Skúsiť znova“), pri športe zapne na kartách rizikový šport a skontroluje, že sa zobrazila cieľová poisťovňa s cenou. Ceny **nevolá** na weby poisťovní – porovná ich s **cenníkom** (`ceny-poistovni/`, pozri nižšie).
 
 ### `ziskanie-cien/` – ceny z webov poisťovní do JSON
-**Jediné testy, ktoré volajú weby poisťovní.** Každá poisťovňa má vlastný súbor a v ňom jeden test na scenár (TOP aj EXT). Test otvorí len web danej poisťovne (nie poistenie.sk), prečíta ceny a uloží ich do `ceny-poistovni/<ID>.json`. Ceny ostatných poisťovní v súbore sa nezmenia; keď web zlyhá, ostane aj stará cena.
+**Jediné testy, ktoré volajú weby poisťovní** (poistenie.sk sa tu neotvára). Ceny uložia do `ceny-poistovni/<ID>.json`.
+
+**`ziskanie-cien-vsetky` = hlavný test.** Jeden test = jeden scenár a prejde za sebou **Union → Allianz → netfinancie.sk → Európska**. Z netfinancie sa berie cena AXA, ostatné ponuky sa uložia len pre informáciu. Zlyhanie jednej poisťovne nezastaví ostatné.
+```
+npx playwright test --project=poistenie ziskanie-cien-vsetky -g "EXT-026 "
+```
+Všetky scenáre: `npm run ceny` (UI: `npm run ceny:ui`), len TOP 20: `npx playwright test --project=poistenie ziskanie-cien-vsetky -g "TOP-"`.
+
+Pri každej poisťovni je v reporte (aj v JSON v časti `stav`) výsledok a dôvod:
+| Stav | Čo znamená | Test |
+|---|---|---|
+| cena nájdená | cena je v JSON | prejde |
+| neponúka | poisťovňa toto zadanie neponúka (napr. celoročné pre seniorov); stará cena sa z JSON zmaže | prejde, varovanie |
+| chýba nastavenie | celoročné Union bez kontaktu v `.env` | prejde, varovanie |
+| CHYBA | web poisťovne zlyhal; v JSON ostane stará cena | **spadne**, s dôvodom a snímkou |
+
+**Len jedna poisťovňa** – vlastný súbor pre každú:
 
 | Súbor | Odkiaľ | Jednorazové | Celoročné |
 |---|---|---|---|
@@ -57,12 +73,9 @@ TOP 20 + rozšírené scenáre: vyplní krok 1, počká na ceny všetkých pois�
 Jedna poisťovňa, jeden scenár (medzera za číslom je dôležitá):
 ```
 npx playwright test --project=poistenie ziskanie-cien-union -g "EXT-026 "
-npx playwright test --project=poistenie ziskanie-cien-allianz -g "EXT-026 "
 ```
-Všetky poisťovne pre jeden scenár: `npx playwright test --project=poistenie ziskanie-cien -g "EXT-026 "`. Celá poisťovňa: `npm run ceny:union` (`ceny:allianz`, `ceny:europska`, `ceny:axa`), všetko: `npm run ceny`.
+Celá poisťovňa: `npm run ceny:union` (`ceny:allianz`, `ceny:europska`, `ceny:axa`). Čo poisťovňa neponúka, sa tu **preskočí** s dôvodom.
 
-- `ziskanie-cien-axa` uloží zároveň ponuky **všetkých** poisťovní z netfinancie (druhá kontrola cien).
-- Čo poisťovňa online nevie (napr. Allianz a manuálna práca), sa **preskočí** s dôvodom.
 - **Union celoročné – kontakt**: Union ukáže cenu až po zadaní e-mailu a telefónu a **operátor sa na ne môže ozvať** (každý scenár = jeden dopyt). Vymyslený kontakt test nezadá. Vytvor v koreni projektu súbor `.env` (nie je v gite):
   ```
   UNION_EMAIL=meno@firma.sk
@@ -71,35 +84,36 @@ Všetky poisťovne pre jeden scenár: `npx playwright test --project=poistenie z
   Telefón bez `+421` a bez nuly. Bez `.env` sa celoročné scenáre Union preskočia. Berie sa plná cena (pred zľavou) balíkov Štandard / Komfort / Premium, jedna cesta max. 60 dní. „Európa“ má Union aj s Egyptom, Tuniskom, Marokom, Izraelom a pod.
 
 ### `porovnanie-kalkulacky.spec.js` – poistenie.sk vs. *cieľová* poisťovňa scenára
-Ceny AXA (cez netfinancie), Allianz a Európskej berie **z JSON**. Keď tam cena chýba, test spadne a v hláške je príkaz, ktorým ju získaš.
+Ceny AXA (cez netfinancie), Allianz a Európskej berie **z JSON**. Keď tam cena chýba, test spadne a v hláške je príkaz, ktorým ju získaš. Produkt navyše na poistenie.sk = varovanie.
 
 ### `porovnanie-vsetky.spec.js` – najširšie porovnanie
-Pre každý scenár zoberie **všetky poisťovne**, ktoré sa na poistenie.sk zobrazili (**Allianz, Európska, Union**), a porovná ceny **s JSON** – aj produkty, ktoré má len jedna strana. Všetko navyše porovná aj s cenami z **netfinancie.sk** (rozdiel = len varovanie, môžu mať vlastné zľavy).
+Pre každý scenár (TOP aj EXT, jednorazové aj celoročné) porovná **všetky karty** na poistenie.sk s JSON podľa pravidiel nižšie (Cenník poisťovní).
 - **Union jednorazové**: porovnávajú sa liečebné náklady pri krytí 250 000 € / 1 000 000 € / skutočné náklady – test na karte poistenie.sk prepne krytie a potom ho vráti. Predvolené 100 000 € Union na webe nemá → „web nemá“.
 - **Union a rodina**: Union dáva rodine 15 % zľavu z ceny každej osoby, ale prepínač „Ste rodina?“ ukazuje len maklérom (bežný klient ho na webe nevidí). Pri získaní ceny sa preto z odpovede webu Union vezme cena každej osoby, odráta sa 15 % a sčíta. Povolený rozdiel je 1 cent na osobu (Union počíta z nezaokrúhlenej ceny). Či je zloženie osôb „rodina“, rozhoduje rovnaké pravidlo ako na webe Union (napr. senior 70+ rodinu ruší).
-- **AXA** – len s netfinancie.
+- **Rodinná tarifa Union na poistenie.sk**: web ju ponúkne sám od 2 osôb. Keď scenár nie je rodina, test na karte klikne „Nespĺňame podmienky“ a porovnáva bežnú tarifu.
+- **Šport**: scenáre so športom znamenajú *rizikový* šport. Test zapne dlaždicu „Šport“ a potom na každej karte zvolí rizikovú kategóriu. Kde sa zvoliť nedá (AXA REFERENCE), je ponuka „navyše“.
 
 ### Cenník poisťovní (`ceny-poistovni/`)
 Aby sa nevolali weby poisťovní pri každom teste:
 1. `ziskanie-cien/` (lokálne, raz za čas) → uloží ceny poisťovní do `ceny-poistovni/TOP-001.json` …
 2. `kalkulacka-scenare`, **PC prehliadače** (`pc/`) a **mobily / tablety** (`mobil/`) potom pre rovnaký scenár porovnajú karty v kroku 2 s cenníkom – **bez volania poisťovní**; rovnako `porovnanie-*` (pravidlá: `helpers/cennik.js` → `porovnajKarty`):
-   - **poisťovne**: každá poisťovňa z cenníka (web poisťovne aj netfinancie), ktorú poistenie.sk predáva, sa musí zobraziť → ak chýba, **test spadne**
-     - výnimka: poistenie.sk API samo vráti, že produkt pre zadanie neponúka (napr. Allianz / Európska „does not offer family insurance“ pri rodine) → len **varovanie**
-     - poisťovňa **navyše** (nie je v cenníku) → **varovanie**
-   - **ceny**: iná cena ako web poisťovne (Allianz, Európska, Union 250k / 1M / skutočné) alebo netfinancie (aj AXA) → **test spadne** (netfinancie len ako varovanie: `$env:CENNIK_NETFINANCIE="varovanie"`)
+   - **chýba**: poisťovňa alebo produkt má cenu v JSON, ale na poistenie.sk sa nezobrazil → **test spadne**; v hláške je, čo odpovedalo API (aj keď odpovie, že produkt neponúka)
+   - **ceny**: iná cena ako v JSON (Allianz, Európska, Union z ich webov, AXA z netfinancie) → **test spadne**
+   - **navyše**: ponuka na poistenie.sk, ktorá v JSON nie je → **varovanie** s dôvodom, prečo ju JSON nemá
+   - ceny ostatných poisťovní z netfinancie sú v detaile reportu v samostatnej tabuľke len **pre informáciu**
    - cenník **chýba** alebo je pre iné zadanie scenára → **test spadne** (spusti krok 1)
    - cenník **starší ako 7 dní** → porovná sa aj tak, s **varovaním**
 - Validácie a komplex s cenníkom neporovnávajú.
 - Platnosť zmeníš: `$env:CENNIK_PLATNOST_DNI="14"`; porovnanie s cenníkom vypneš: `$env:CENNIK="vypnuty"`.
 - Keď poisťovňa na webe zlyhá, v cenníku ostane jej staršia cena (každá poisťovňa má vlastný dátum `zistene`).
-- **Kde to vidieť**: v tabuľkovom reporte stĺpec *Cena / zhoda* („cenník 3/3 · netfinancie 1/1 · CHÝBA AXA · navyše …“ alebo „cenník chýba“), po kliknutí na riadok tabuľka *Porovnanie s cenníkom*. V UI / Playwright reporte krok *Kontrola: poisťovne a ceny z cenníka* – očakávané / zobrazené poisťovne a riadok ✔ / ✘ pre každú cenu.
+- **Kde to vidieť**: v tabuľkovom reporte stĺpec *Cena / zhoda* („JSON 8/8 · CHÝBA ALLIANZ · navyše 1“ alebo „cenník chýba“), po kliknutí na riadok tabuľka *Porovnanie s cenníkom*. V UI / Playwright reporte krok *Kontrola: poisťovne a ceny* – očakávané / zobrazené poisťovne a riadok ✔ / ✘ pre každú cenu.
 
 ### `validacia.spec.js` – validácia formulára (krok 1 aj krok 3)
 40 testov. **Krok 1** – 31 testov (skupiny „Validácia – …“), ceny nenačítava:
 - **zlé údaje → ostane v kroku 1** a pri *správnom* poli je *správna* hláška: prázdny vek, vek pod 18 / nad 99, písmená vo veku, prázdny/neexistujúci/textový dátum, odchod včera (aj celoročné), príchod pred odchodom, 3 osoby s chýbajúcim vekom, „Výber krajiny“ bez krajiny
 - **hraničné platné údaje → prejdú do kroku 2**: vek 18 a 99, dospelý + bábätko (0), 8 osôb, odchod dnes, jednodňová cesta, celoročné od dnes
 - **správanie**: oprava chyby skryje hlášku, do veku sa nedajú písať písmená, počet osôb = počet políčok pre vek, celoročné skryje „Príchod“, platný e-mail/telefón bez hlášky (kontakt sa **neodosiela**)
-- **známe chyby** (`ZNAME_CHYBY` v súbore, označené `test.fail`): neplatný e-mail / telefón ukáže hlášku, ale formulár aj tak pustí do kroku 2; odchod o 2 roky a cesta na 400 dní – krok 1 ich prijme a krok 2 ukáže len všeobecné „Niektoré ponuky sa nepodarilo načítať“.
+- **známe chyby** (`ZNAME_CHYBY` v súbore, označené `test.fail`): neplatný e-mail / telefón ukáže hlášku, ale formulár aj tak pustí do kroku 2; odchod o 2 roky a cesta na 400 dní – krok 1 ich prijme a krok 2 ukáže len všeobecné „Ponuky sa nepodarilo načítať“.
 
 **Ako fungujú známe chyby:** v reporte sú **oranžové „Známa chyba“** (nie červené). Keď vývojári chybu opravia, test bude **červený „Opravené?“** → over to a riadok zo `ZNAME_CHYBY` vymaž. Červená tak znamená vždy niečo nové.
 
@@ -112,7 +126,7 @@ Aby sa nevolali weby poisťovní pri každom teste:
 - **platné údaje bez hlášky**: „Anna-Mária“, telefón s medzerami aj bez, PSČ „811 01“ → 81101 a ponúkne mesto Bratislava, číslo domu „12/A“, krajiny SK a CZ
 - **„Nastaviť zhodné s poistníkom“** prenesie meno, priezvisko a RČ, zamkne polia a prenáša aj ďalšie zmeny
 - **právnická osoba** → IČO a obchodné meno povinné, zlé IČO = hláška, platné IČO doplní obchodné meno z registra
-- **známe chyby**: RČ poistníka, ktorý má 16 rokov, prejde bez hlášky (*over, či poistník musí byť plnoletý*); RČ s dátumom narodenia v budúcnosti prejde bez hlášky.
+- **RČ poistníka** mladšieho ako 18 rokov alebo s dátumom narodenia v budúcnosti = hláška
 
 Rodné čísla sa generujú podľa dnešného dátumu, takže test funguje každý deň.
 
@@ -176,7 +190,7 @@ Prehľadná HTML tabuľka (`tabulka-report/index.html`) – scenár, poisťovňa
 ```
 npm run ui
 ```
-Otvorí Playwright UI so **všetkými** testami poistenie.sk (968): kalkulačka, získanie cien, porovnania, validácia, `pc/`, `mobil/`, `komplex/`. Staré a cvičné testy tam nie sú.
+Otvorí Playwright UI so **všetkými** testami poistenie.sk (1075): kalkulačka, získanie cien, porovnania, validácia, `pc/`, `mobil/`, `komplex/`. Staré a cvičné testy tam nie sú.
 
 - Vľavo je strom priečinkov a súborov – rozbaľ a ▶ spusti súbor, skupinu alebo jeden test; 👁 (watch) ho spustí znova pri každej zmene súboru.
 - Do poľa **Filter** môžeš písať text, napr. `TOP-001`, `malý telefón`, `iOS`.
@@ -189,7 +203,8 @@ Otvorí Playwright UI so **všetkými** testami poistenie.sk (968): kalkulačka,
 | **všetko v UI** | `npm run ui` |
 | kalkulačka (funkčný test) | `npm run test:kalkulacka` |
 | porovnanie s cieľovou poisťovňou (z JSON) | `npm run test:porovnanie:ui` |
-| získanie cien do JSON – v UI | `npm run ceny:ui` |
+| získanie cien do JSON zo všetkých poisťovní – v UI | `npm run ceny:ui` |
+| všetky poisťovne pre jeden scenár | `npx playwright test --project=poistenie ziskanie-cien-vsetky -g "EXT-026 "` |
 | získanie cien jednej poisťovne | `npm run ceny:union` / `ceny:allianz` / `ceny:europska` / `ceny:axa` |
 | cena jednej poisťovne pre jeden scenár | `npx playwright test --project=poistenie ziskanie-cien-union -g "EXT-026 "` |
 | porovnanie so všetkými (z JSON) | `npm run test:vsetky:ui` |
@@ -220,7 +235,7 @@ Súbor `.github/workflows/testy.yml`. Beží na serveroch GitHubu (Linux, bez ok
   - `prehliadace` – PC Chrome, Firefox, Safari, Edge (TOP 20) + cenník
   - `mobil` – telefón Android + iOS (TOP 20) + cenník
   - `validacia` – validácia kroku 1 a 3 (bez cenníka)
-- **Cenník** berie GitHub z repozitára (`ceny-poistovni/`) → pred pondelkom ho obnov lokálne (`npm run ceny` alebo len TOP: `npx playwright test --project=poistenie ziskanie-cien -g "TOP-"`) a pushni.
+- **Cenník** berie GitHub z repozitára (`ceny-poistovni/`) → pred pondelkom ho obnov lokálne (`npm run ceny` alebo len TOP: `npx playwright test --project=poistenie ziskanie-cien-vsetky -g "TOP-"`) a pushni.
 - **Ručne**: na GitHube záložka **Actions** → vľavo **Testy poistenie.sk** → vpravo **Run workflow** → vyber sadu (`tyzdenne`, `kalkulacka`, `prehliadace`, `mobil`, `validacia`, `zariadenia`, `komplex`) → **Run workflow**.
 - **Výsledky na webe** (aj na mobile, nič sa nesťahuje): **https://jojdobre.github.io/playwright-testy/**
   - zoznam behov (posledných 20), pri každej sade počet prešlých / neprešlých a zoznam pádov
@@ -238,10 +253,7 @@ Súbor `.github/workflows/testy.yml`. Beží na serveroch GitHubu (Linux, bez ok
 
 ## Známe pády (nie sú chybou testov)
 - **TOP-017** – Groupama sa na poistenie.sk nezobrazí (padá na PC vo všetkých prehliadačoch, na mobile aj tablete).
-- **Komplex – pretekanie do strany** (zelené s varovaním „Známa chyba webu“): skryté tooltipy pri výhodách balíčka (`button.calculation-result-benefit::before`) robia stránku na úzkych obrazovkách / pri väčšom písme o 3–24 px širšiu ako obrazovka → dá sa ňou ťahať do strán. Chyba webu.
-- **AXA cez netfinancie**: TOP-014 a EXT-071 (poistenie.sk AXA neukáže), EXT-077 (netfinancie nemá REFERENCE), EXT-086 (poistenie.sk drahšie).
+- **Allianz** (12/2026) – API dev servera vracia pre produkty Allianz 503 „Service temporarily unavailable“ → Allianz sa nezobrazí a testy padajú na chýbajúcej poisťovni. Občas rovnako Európska pri viacerých osobách.
 - **Validácia krok 1** – 4 známe chyby (oranžové): neplatný e-mail/telefón prejde ďalej, odchod o 2 roky a cesta 400 dní skončia všeobecnou chybou.
-- **Validácia krok 3** – 2 známe chyby (oranžové): poistník 16 rokov a RČ s dátumom narodenia v budúcnosti prejdú bez hlášky.
-- **Rodinný príznak** – poistenie.sk pri ňom neukáže ponuky (chyba webu).
 - **Varovania CORS** pri celoročných cestách (produkty 63–65, 136–138) – API vracia chybu, web to ustojí; zapisuje sa ako varovanie.
 - **Európska** z cloudu – blokovaná WAF; spúšťať lokálne.

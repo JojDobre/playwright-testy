@@ -53,7 +53,8 @@ const ALIASY = {
   'Ruská federácia (Rusko) - Neeurópska časť': 'Rusko - ázijská časť',
 };
 
-// Krytie liečebných nákladov: kód z webu Union → text možnosti na poistenie.sk
+// Krytie liečebných nákladov: kód z webu Union → názov (na karte poistenie.sk
+// je možnosť bez „Liečebné náklady“: „do 250 000 €“, „skutočne vzniknuté náklady“)
 const KRYTIE = {
   COVERAGE_100000: 'Liečebné náklady do 100 000 €',
   COVERAGE_250000: 'Liečebné náklady do 250 000 €',
@@ -273,11 +274,15 @@ async function vypocitajUnion(page, scenar) {
 // -------------------------------------------------------------
 
 async function doplnPoistenie(page, api) {
-  const produkt = [...api.ceny.values()].find(v => v.typCesty === 1 && normalizuj(v.produkt) === ZAKLADNY_KLUC);
-  if (!produkt) return [];
-  const { produktId } = produkt;
+  // Zobrazená je len jedna karta – bežná alebo rodinná tarifa (helpers/kalkulacka.js → nastavRodinnuTarifu)
+  let produktId = null;
+  for (const v of api.ceny.values()) {
+    if (v.typCesty !== 1 || normalizuj(v.produkt) !== ZAKLADNY_KLUC) continue;
+    if (await page.locator(`article[data-test-id="Step2.CalculationResult.${v.produktId}"]`).count()) produktId = v.produktId;
+  }
+  if (!produktId) return [];
   const karta = page.locator(`article[data-test-id="Step2.CalculationResult.${produktId}"]`);
-  const vyber = karta.getByRole('combobox', { name: 'Liečebné náklady' });
+  const vyber = karta.locator(`[data-test-id="Step2.CalculationResult.${produktId}.BonusTier.plv"]`);
   const cena = karta.locator(`[data-test-id="Step2.CalculationResult.Price.${produktId}"]`);
   const povodne = await vyber.inputValue();
   const vysledok = [];
@@ -285,7 +290,7 @@ async function doplnPoistenie(page, api) {
   const prepni = async (moznost) => {
     const odpoved = page.waitForResponse(r => r.url().includes(`/products/${produktId}/quotes`) && r.request().method() === 'POST',
       { timeout: 30_000 });
-    await vyber.selectOption({ label: moznost });
+    await vyber.selectOption({ label: moznost.replace(/^Liečebné náklady( –)? /, '') });
     const telo = await (await odpoved).json();
     const centy = Math.round(telo.finalPrice * 100);
     await expect.poll(async () => cenaVCentoch(await cena.innerText()), { timeout: 15_000 }).toBe(centy);
@@ -307,4 +312,4 @@ async function doplnPoistenie(page, api) {
 // Produkty, ktorých cenu vie web Union (názvy ako v cenníku)
 const NAZVY = KRYTIE_NA_WEBE.map(nazovProduktu);
 
-module.exports = { NAZVY, tolerancia, vypocitajUnion, vyplnUnion, nepodporovane, nemaNaWebe, doplnPoistenie, PRODUKT };
+module.exports = { NAZVY, rodinaUnion, tolerancia, vypocitajUnion, vyplnUnion, nepodporovane, nemaNaWebe, doplnPoistenie, PRODUKT };

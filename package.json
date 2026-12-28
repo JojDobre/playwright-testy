@@ -9,8 +9,8 @@
   "scripts": {
     "test": "playwright test",
     "ui": "playwright test --project=poistenie --ui",
-    "ceny": "playwright test --project=poistenie ziskanie-cien --workers=2",
-    "ceny:ui": "playwright test --project=poistenie ziskanie-cien --ui",
+    "ceny": "playwright test --project=poistenie ziskanie-cien-vsetky --workers=2",
+    "ceny:ui": "playwright test --project=poistenie ziskanie-cien-vsetky --ui",
     "ceny:allianz": "playwright test --project=poistenie ziskanie-cien-allianz --workers=2",
     "ceny:europska": "playwright test --project=poistenie ziskanie-cien-europska --workers=1 --headed",
     "ceny:union": "playwright test --project=poistenie ziskanie-cien-union --workers=2",

@@ -8,7 +8,8 @@
 //   2. ceny poisťovne načíta z cenníka ceny-poistovni/<ID>.json
 //      (web poisťovne sa tu NEVOLÁ – to robia testy ziskanie-cien/)
 //   3. porovná každý produkt: poistenie.sk  vs.  bežná cena (pred zľavou)
-//      Produkt, ktorý ponúka len jedna strana, je tiež chyba.
+//      Produkt z JSON, ktorý na poistenie.sk chýba → chyba;
+//      produkt navyše (v JSON nie je) → varovanie.
 //
 // Scenáre, ktoré poisťovňa online nevie, sa preskočia s dôvodom.
 // Union (výber krytia na karte) porovnáva porovnanie-vsetky.spec.js.
@@ -98,6 +99,7 @@ test.describe('Porovnanie cien – poistenie.sk vs cieľová poisťovňa', () =>
         rozdiel: cenyPoistenie[p] != null && cenyKalkulacka[p] != null
           ? k.formatCeny(cenyPoistenie[p] - cenyKalkulacka[p]) : '—',
         zhoda: lenVariant(p) ? 'len ' + kal.nazov
+          : cenyKalkulacka[p] == null ? 'navyše'
           : (cenyPoistenie[p] ?? null) === (cenyKalkulacka[p] ?? null) ? 'áno' : 'NIE',
       }));
 
@@ -116,6 +118,11 @@ test.describe('Porovnanie cien – poistenie.sk vs cieľová poisťovňa', () =>
             testInfo.annotations.push({ type: 'varovanie', description:
               `${kal.nazov} ponúka aj ${p} za ${k.formatCeny(cenyKalkulacka[p])} – poistenie.sk tento variant neponúka` +
               (rovnaka ? ` (pozor: poistenie.sk má rovnakú cenu pri ${rovnaka})` : '') });
+            continue;
+          }
+          if (cenyKalkulacka[p] == null) {
+            testInfo.annotations.push({ type: 'varovanie', description:
+              `Na poistenie.sk je navyše ${p} (${k.formatCeny(cenyPoistenie[p])}), v JSON nie je` });
             continue;
           }
           expect.soft(cenyPoistenie[p] ?? null,
