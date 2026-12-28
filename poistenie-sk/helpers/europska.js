@@ -278,6 +278,16 @@ async function precitajVysledky(page) {
 // Jeden výpočet (základ alebo komplex)
 // -------------------------------------------------------------
 
+// Služobná cesta: manuálna / nemanuálna práca (ovplyvňuje cenu, preto sa výber overí)
+async function vyberCharakter(page, rocne, hodnota) {
+  const charakter = page.locator(rocne ? '#obj_form_charakter_rocna' : '#obj_form_charakter_jednorazova');
+  await expect(charakter, 'Európska: výber „manuálna / nemanuálna práca“ sa po zvolení trvania nezobrazil')
+    .toBeVisible({ timeout: 10_000 });
+  if (await charakter.evaluate(el => el.tagName === 'SELECT')) await charakter.selectOption(hodnota);
+  else await charakter.evaluate((el, v) => { window.jQuery(el).val(v).trigger('change'); }, hodnota);
+  await expect(charakter, 'Európska: charakter práce sa nenastavil').toHaveValue(hodnota);
+}
+
 async function vypocet(page, scenar, druh, dlzkaCesty = DLZKY_CESTY_ROCNE[0]) {
   const rocne = scenar.typCesty === 2;
   const osoby = pocty(scenar.veky);
@@ -302,20 +312,21 @@ async function vypocet(page, scenar, druh, dlzkaCesty = DLZKY_CESTY_ROCNE[0]) {
       () => vyberDestinaciu(page, scenar));
   }
 
-  await test.step(pracovna ? `Služobná cesta (${scenar.ucel === 4 ? 'manuálna' : 'nemanuálna'})` : 'Cesta za oddychom', async () => {
-    await page.locator(pracovna ? '#obj_form_produkt_sluzobna' : '#obj_form_produkt_oddych').check();
-    if (pracovna) {
-      const charakter = page.locator(rocne ? '#obj_form_charakter_rocna' : '#obj_form_charakter_jednorazova');
-      const hodnota = scenar.ucel === 4 ? 'manualny' : 'nemanualny';
-      if (await charakter.evaluate(el => el.tagName === 'SELECT')) await charakter.selectOption(hodnota);
-      else await page.evaluate(([id, v]) => { window.jQuery(id).val(v).trigger('change'); }, [`#${await charakter.getAttribute('id')}`, hodnota]);
-    }
-  });
+  await test.step(pracovna ? 'Služobná cesta' : 'Cesta za oddychom',
+    () => page.locator(pracovna ? '#obj_form_produkt_sluzobna' : '#obj_form_produkt_oddych').check());
+
+  // Najprv trvanie – až po ňom web ukáže výber charakteru práce
+  await test.step(rocne ? 'Trvanie: 12 mesiacov' : 'Trvanie: jednorazová', () =>
+    page.locator(rocne ? '#obj_form_produkt_trvanie_rocna' : '#obj_form_produkt_trvanie_jednorazova').check());
+
+  if (pracovna) {
+    await test.step(`Charakter práce: ${scenar.ucel === 4 ? 'manuálna' : 'nemanuálna'}`,
+      () => vyberCharakter(page, rocne, scenar.ucel === 4 ? 'manualny' : 'nemanualny'));
+  }
 
   if (rocne) {
     const od = terminIso(1).od;
     const dostupna = await test.step(`Ročné od ${od}, cesty max. ${dlzkaCesty} dní`, async () => {
-      await page.locator('#obj_form_produkt_trvanie_rocna').check();
       await page.locator('#obj_form_trvanie_rocna_od').fill(od);
       // Pri manuálnej práci stránka sama vyberie 45 dní a 90 zakáže
       const dlzka = page.locator(`#obj_form_trvanie_cesty_${dlzkaCesty}`);
@@ -327,7 +338,6 @@ async function vypocet(page, scenar, druh, dlzkaCesty = DLZKY_CESTY_ROCNE[0]) {
   } else {
     const termin = terminIso(scenar.dni);
     await test.step(`Jednorazová cesta ${termin.od} – ${termin.do}`, async () => {
-      await page.locator('#obj_form_produkt_trvanie_jednorazova').check();
       await page.locator('#obj_form_trvanie_jednorazova_od').fill(termin.od);
       await page.locator('#obj_form_trvanie_jednorazova_do').fill(termin.do);
     });
