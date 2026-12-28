@@ -1,0 +1,45 @@
+{
+  "sada": "mobil",
+  "zaciatok": "2026-12-14T11:45:48.454Z",
+  "trvanie": 534,
+  "stav": "failed",
+  "spolu": 40,
+  "presli": 32,
+  "nepresli": 8,
+  "zname": 0,
+  "preskocene": 0,
+  "pady": [
+    {
+      "test": "TOP-014 – Európa, opakované cesty, pracovná manuálna – mobil – Android",
+      "dovod": "Cenník pre TOP-014 chýba – spusti porovnanie-vsetky (npm run test:vsetky)"
+    },
+    {
+      "test": "TOP-015 – Egypt, 2 seniori, celoročné – Allianz – mobil – Android",
+      "dovod": "Poisťovňa AXA je v cenníku, ale na poistenie.sk sa nezobrazila:"
+    },
+    {
+      "test": "TOP-016 – Európa, pracovná nemanuálna, 2 osoby, 3 dni – mobil – Android",
+      "dovod": "Cenník pre TOP-016 chýba – spusti porovnanie-vsetky (npm run test:vsetky)"
+    },
+    {
+      "test": "TOP-017 – Európa, senior 72 r., celoročné – Groupama – mobil – Android",
+      "dovod": "Na zariadení (Pixel 7) sa nezobrazila žiadna ponuka."
+    },
+    {
+      "test": "TOP-014 – Európa, opakované cesty, pracovná manuálna – mobil – iOS",
+      "dovod": "Cenník pre TOP-014 chýba – spusti porovnanie-vsetky (npm run test:vsetky)"
+    },
+    {
+      "test": "TOP-015 – Egypt, 2 seniori, celoročné – Allianz – mobil – iOS",
+      "dovod": "Poisťovňa AXA je v cenníku, ale na poistenie.sk sa nezobrazila:"
+    },
+    {
+      "test": "TOP-016 – Európa, pracovná nemanuálna, 2 osoby, 3 dni – mobil – iOS",
+      "dovod": "Cenník pre TOP-016 chýba – spusti porovnanie-vsetky (npm run test:vsetky)"
+    },
+    {
+      "test": "TOP-017 – Európa, senior 72 r., celoročné – Groupama – mobil – iOS",
+      "dovod": "Na zariadení (iPhone 14) sa nezobrazila žiadna ponuka."
+    }
+  ]
+}

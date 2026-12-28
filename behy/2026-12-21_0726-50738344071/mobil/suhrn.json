@@ -1,0 +1,37 @@
+{
+  "sada": "mobil",
+  "zaciatok": "2026-12-21T06:13:51.095Z",
+  "trvanie": 589,
+  "stav": "failed",
+  "spolu": 40,
+  "presli": 34,
+  "nepresli": 6,
+  "zname": 0,
+  "preskocene": 0,
+  "pady": [
+    {
+      "test": "TOP-014 – Európa, opakované cesty, pracovná manuálna – mobil – Android",
+      "dovod": "Poisťovňa AXA je v cenníku, ale na poistenie.sk sa nezobrazila:"
+    },
+    {
+      "test": "TOP-015 – Egypt, 2 seniori, celoročné – Allianz – mobil – Android",
+      "dovod": "Poisťovňa AXA je v cenníku, ale na poistenie.sk sa nezobrazila:"
+    },
+    {
+      "test": "TOP-017 – Európa, senior 72 r., celoročné – Groupama – mobil – Android",
+      "dovod": "Na zariadení (Pixel 7) sa nezobrazila žiadna ponuka."
+    },
+    {
+      "test": "TOP-014 – Európa, opakované cesty, pracovná manuálna – mobil – iOS",
+      "dovod": "Poisťovňa AXA je v cenníku, ale na poistenie.sk sa nezobrazila:"
+    },
+    {
+      "test": "TOP-015 – Egypt, 2 seniori, celoročné – Allianz – mobil – iOS",
+      "dovod": "Poisťovňa AXA je v cenníku, ale na poistenie.sk sa nezobrazila:"
+    },
+    {
+      "test": "TOP-017 – Európa, senior 72 r., celoročné – Groupama – mobil – iOS",
+      "dovod": "Na zariadení (iPhone 14) sa nezobrazila žiadna ponuka."
+    }
+  ]
+}

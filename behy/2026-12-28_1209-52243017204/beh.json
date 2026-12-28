@@ -1,0 +1,307 @@
+{
+  "id": "2026-12-28_1209-52243017204",
+  "datum": "2026-12-28T11:09:31.117Z",
+  "udalost": "schedule",
+  "odkaz": "https://github.com/JojDobre/playwright-testy/actions/runs/52243017204",
+  "sady": [
+    {
+      "sada": "kalkulacka",
+      "zaciatok": "2026-12-28T06:53:23.078Z",
+      "trvanie": 1819,
+      "stav": "failed",
+      "spolu": 20,
+      "presli": 0,
+      "nepresli": 20,
+      "zname": 0,
+      "preskocene": 0,
+      "pady": [
+        {
+          "test": "TOP-001 – Európa, 1 osoba, 4 dni",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-002 – Chorvátsko, rodina 2 osoby, 8 dní",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-003 – Česko, 1 osoba, 3 dni",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-004 – Rakúsko, 2 seniori, 1 deň, šport",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-005 – Taliansko, rodina 4 osoby, 4 dni",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-006 – Maďarsko, rodina 8 osôb, 3 dni",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-007 – Svet okrem SR, rodina 3 osoby, 9 dní",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-008 – Veľká Británia, senior 75 r., 4 dni",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-009 – Svet okrem USA/Kanady, rodina 2 osoby, 16 dní",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-010 – Poľsko, 2 seniori, 3 dni",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-011 – USA, 1 osoba, 9 dní",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-012 – Turecko, rodina 2 osoby, 8 dní",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-013 – Európa, rodina 2 osoby, 3 dni – Union",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-014 – Európa, opakované cesty, pracovná manuálna",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-015 – Egypt, 2 seniori, celoročné – Allianz",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-016 – Európa, pracovná nemanuálna, 2 osoby, 3 dni",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-017 – Európa, senior 72 r., celoročné – Groupama",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-018 – Európa, rodina 4 osoby, 4 dni, šport",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-019 – Nový Zéland, rodina 3 osoby, 17 dní, šport – Európska",
+          "dovod": "Test timeout of 180000ms exceeded."
+        },
+        {
+          "test": "TOP-020 – Rusko (európska časť), rodina 8 osôb, 6 dní",
+          "dovod": "Test timeout of 180000ms exceeded."
+        }
+      ]
+    },
+    {
+      "sada": "mobil",
+      "zaciatok": "2026-12-28T09:24:58.302Z",
+      "trvanie": 6056,
+      "stav": "failed",
+      "spolu": 40,
+      "presli": 0,
+      "nepresli": 40,
+      "zname": 0,
+      "preskocene": 0,
+      "pady": [
+        {
+          "test": "TOP-001 – Európa, 1 osoba, 4 dni – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-002 – Chorvátsko, rodina 2 osoby, 8 dní – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-003 – Česko, 1 osoba, 3 dni – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-004 – Rakúsko, 2 seniori, 1 deň, šport – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-005 – Taliansko, rodina 4 osoby, 4 dni – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-006 – Maďarsko, rodina 8 osôb, 3 dni – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-007 – Svet okrem SR, rodina 3 osoby, 9 dní – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-008 – Veľká Británia, senior 75 r., 4 dni – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-009 – Svet okrem USA/Kanady, rodina 2 osoby, 16 dní – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-010 – Poľsko, 2 seniori, 3 dni – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-011 – USA, 1 osoba, 9 dní – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-012 – Turecko, rodina 2 osoby, 8 dní – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-013 – Európa, rodina 2 osoby, 3 dni – Union – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-014 – Európa, opakované cesty, pracovná manuálna – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-015 – Egypt, 2 seniori, celoročné – Allianz – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-016 – Európa, pracovná nemanuálna, 2 osoby, 3 dni – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-017 – Európa, senior 72 r., celoročné – Groupama – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-018 – Európa, rodina 4 osoby, 4 dni, šport – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-019 – Nový Zéland, rodina 3 osoby, 17 dní, šport – Európska – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-020 – Rusko (európska časť), rodina 8 osôb, 6 dní – mobil – Android",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-001 – Európa, 1 osoba, 4 dni – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-002 – Chorvátsko, rodina 2 osoby, 8 dní – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-003 – Česko, 1 osoba, 3 dni – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-004 – Rakúsko, 2 seniori, 1 deň, šport – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-005 – Taliansko, rodina 4 osoby, 4 dni – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-006 – Maďarsko, rodina 8 osôb, 3 dni – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-007 – Svet okrem SR, rodina 3 osoby, 9 dní – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-008 – Veľká Británia, senior 75 r., 4 dni – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-009 – Svet okrem USA/Kanady, rodina 2 osoby, 16 dní – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-010 – Poľsko, 2 seniori, 3 dni – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-011 – USA, 1 osoba, 9 dní – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-012 – Turecko, rodina 2 osoby, 8 dní – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-013 – Európa, rodina 2 osoby, 3 dni – Union – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-014 – Európa, opakované cesty, pracovná manuálna – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-015 – Egypt, 2 seniori, celoročné – Allianz – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-016 – Európa, pracovná nemanuálna, 2 osoby, 3 dni – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-017 – Európa, senior 72 r., celoročné – Groupama – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-018 – Európa, rodina 4 osoby, 4 dni, šport – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-019 – Nový Zéland, rodina 3 osoby, 17 dní, šport – Európska – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        },
+        {
+          "test": "TOP-020 – Rusko (európska časť), rodina 8 osôb, 6 dní – mobil – iOS",
+          "dovod": "Test timeout of 300000ms exceeded."
+        }
+      ]
+    },
+    {
+      "sada": "validacia",
+      "zaciatok": "2026-12-28T11:06:41.333Z",
+      "trvanie": 134,
+      "stav": "failed",
+      "spolu": 40,
+      "presli": 33,
+      "nepresli": 5,
+      "zname": 2,
+      "preskocene": 0,
+      "pady": [
+        {
+          "test": "jednorazová cesta 400 dní",
+          "dovod": "Známa chyba sa už neprejavuje – over a vymaž ju zo ZNAME_CHYBY"
+        },
+        {
+          "test": "odchod o 2 roky",
+          "dovod": "Známa chyba sa už neprejavuje – over a vymaž ju zo ZNAME_CHYBY"
+        },
+        {
+          "test": "poistník mladší ako 18 rokov",
+          "dovod": "Známa chyba sa už neprejavuje – over a vymaž ju zo ZNAME_CHYBY"
+        },
+        {
+          "test": "právnická osoba – IČO a obchodné meno",
+          "dovod": "IČO = „123“"
+        },
+        {
+          "test": "rodné číslo s dátumom narodenia v budúcnosti",
+          "dovod": "Známa chyba sa už neprejavuje – over a vymaž ju zo ZNAME_CHYBY"
+        }
+      ]
+    }
+  ]
+}

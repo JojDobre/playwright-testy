@@ -1,0 +1,33 @@
+{
+  "sada": "validacia",
+  "zaciatok": "2026-12-28T11:06:41.333Z",
+  "trvanie": 134,
+  "stav": "failed",
+  "spolu": 40,
+  "presli": 33,
+  "nepresli": 5,
+  "zname": 2,
+  "preskocene": 0,
+  "pady": [
+    {
+      "test": "jednorazová cesta 400 dní",
+      "dovod": "Známa chyba sa už neprejavuje – over a vymaž ju zo ZNAME_CHYBY"
+    },
+    {
+      "test": "odchod o 2 roky",
+      "dovod": "Známa chyba sa už neprejavuje – over a vymaž ju zo ZNAME_CHYBY"
+    },
+    {
+      "test": "poistník mladší ako 18 rokov",
+      "dovod": "Známa chyba sa už neprejavuje – over a vymaž ju zo ZNAME_CHYBY"
+    },
+    {
+      "test": "právnická osoba – IČO a obchodné meno",
+      "dovod": "IČO = „123“"
+    },
+    {
+      "test": "rodné číslo s dátumom narodenia v budúcnosti",
+      "dovod": "Známa chyba sa už neprejavuje – over a vymaž ju zo ZNAME_CHYBY"
+    }
+  ]
+}
