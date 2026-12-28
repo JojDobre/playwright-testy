@@ -111,6 +111,7 @@ function zapis(scenar, { termin, poistovne = {}, netfinancie = null, stav = {}, 
     stav: rovnakyScenar ? { ...stary.stav } : {},
   };
   for (const znacka of zmaz) delete data.poistovne[znacka];
+  if (zmaz.includes('AXA')) data.netfinancie = null; // nové ponuky (ak sú) sa doplnia nižšie
   for (const [znacka, p] of Object.entries(poistovne)) {
     data.poistovne[znacka] = { ...p, zistene: teraz };
   }
@@ -207,6 +208,8 @@ async function porovnajKarty(page, api, scenar, karty, testInfo) {
 
   const zCien = new Map(); // značka → { p, ceny, zapis, tolerancia }
   for (const p of Object.values(POISTOVNE)) {
+    // Zadanie, ktoré poisťovňa na webe nemá, sa neporovnáva ani so starou cenou v JSON
+    if (p.nepodporovane(scenar)) continue;
     const zaznam = zCennika(data, p);
     if (zaznam && Object.keys(zaznam.ceny).length) zCien.set(p.znacka, { p, ...zaznam });
   }
@@ -233,7 +236,7 @@ async function porovnajKarty(page, api, scenar, karty, testInfo) {
       const dovody = odpovedApi(znacka);
       const text = `Poisťovňa ${p.nazov} má cenu v JSON, ale na poistenie.sk sa nezobrazila` +
         (dovody.length ? `:\n  • ${dovody.join('\n  • ')}` : ' (API na ňu nevrátilo nič)');
-      vysledok.chybajuce.push({ znacka, chyba: true, text });
+      vysledok.chybajuce.push({ znacka, nazov: p.nazov, chyba: true, text });
       expect.soft(null, text).not.toBeNull();
     }
   });
@@ -253,7 +256,7 @@ async function porovnajKarty(page, api, scenar, karty, testInfo) {
   const stare = new Set();
   const riadok = (poistovna, produkt, cena) =>
     ({ poisťovňa: poistovna, produkt, 'poistenie.sk': k.formatCeny(cena), 'cena v JSON': '—', rozdiel: '—', zhoda: '—' });
-  vysledok.ine = (data.netfinancie?.ponuky ?? []).filter(n => nf.znacka(n.poistovna) !== 'AXA')
+  vysledok.ine = (nf.nepodporovane(scenar) ? [] : data.netfinancie?.ponuky ?? []).filter(n => nf.znacka(n.poistovna) !== 'AXA')
     .map(n => ({ poisťovňa: n.poistovna, produkt: n.produkt, cena: k.formatCeny(n.cena ?? undefined) }));
   await test.step('Cenník: ceny', async () => {
     for (const p of ponuky) {

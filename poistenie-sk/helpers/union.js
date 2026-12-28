@@ -5,8 +5,8 @@
 //
 // Ako sa scenár z poistenie.sk prevedie na Union:
 //   krajina     → „Vyberte krajinu“ (názov podľa ALIASY)
-//   zóna        → zástupná krajina (ZONY): Európa = Nemecko,
-//                 Svet okrem SR = USA, Svet okrem USA/Kanady = Thajsko
+//   zóna        → rovnaká zóna v tom istom zozname: „Európa“, „Svet“,
+//                 „Svet bez vybraných krajín“ (= celý svet okrem USA a Kanady)
 //   termín      → kalendár „Kedy cestujete?“ (zajtra … zajtra + dni − 1)
 //   účel        → Dovolenka / Práca (+ Manuálna / Nemanuálna práca pri osobe)
 //   osoby       → Dospelý 31–69 / Mladý dospelý 16–30 / Dieťa 0–15 / Senior 70+
@@ -42,7 +42,7 @@ const URL = 'https://www.union.sk/cestovne-poistenie-online/';
 const PRODUKT = 'UniTravel krátkodobé cestovné poistenie';
 const MAX_OSOB = 11;
 
-const ZONY = { 252: 'Nemecko', 253: 'Spojené štáty americké', 254: 'Thajsko' };
+const ZONY = { 252: 'Európa', 253: 'Svet', 254: 'Svet bez vybraných krajín' };
 // názov na poistenie.sk → názov na webe Union
 const ALIASY = {
   'Česká republika': 'Česko',
@@ -105,7 +105,7 @@ function krajina(scenar) {
 function nepodporovane(scenar) {
   if (scenar.typCesty === 2) return rocne.nepodporovane(scenar);
   if (scenar.destinacia.nazov === 'Slovensko') return 'Union má pre Slovensko iné balíky (hory / mimo hôr) – zatiaľ sa neporovnáva';
-  if (scenar.destinacia.zona && !ZONY[scenar.destinacia.zona]) return `zóna ${scenar.destinacia.zona} nemá zástupnú krajinu`;
+  if (scenar.destinacia.zona && !ZONY[scenar.destinacia.zona]) return `zóna ${scenar.destinacia.zona} na webe Union nie je`;
   if (scenar.veky.length > MAX_OSOB) return `Union online poistí najviac ${MAX_OSOB} osôb`;
   if (scenar.ucel !== 1 && scenar.veky.some(v => v < 16)) return 'Union pri pracovnej ceste neponúka deti';
   return null;
@@ -160,7 +160,7 @@ async function vyplnUnion(page, scenar) {
       .first().click({ timeout: 5_000 }).catch(() => {});
   });
 
-  await test.step(`Krajina: ${krajina(scenar)}`, async () => {
+  await test.step(`Krajina / zóna: ${krajina(scenar)}`, async () => {
     const pole = page.getByPlaceholder('Vyberte krajinu');
     await pole.click();
     // vyhľadávanie Union nezvládne medzeru – píše sa len prvé slovo

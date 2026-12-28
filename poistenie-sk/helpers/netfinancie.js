@@ -5,7 +5,7 @@
 // Ako sa scenár z poistenie.sk prevedie na netfinancie:
 //   typ cesty  → „Na jednu cestu“ / „Na celý rok“
 //   zóna       → Európa: „Európa (okrem SR)“; Celý svet / Svet bez USA a Kanady
-//                netfinancie nemá → zástupná krajina (USA / Thajsko)
+//                pri jednej ceste netfinancie nemá → cena sa nezisťuje
 //   krajina    → rovnaká krajina (rozdielne názvy sú v ALIASY)
 //   celoročné  → netfinancie ponúka len zóny (Európa / Slovensko / Svet bez USA
 //                a Kanady / Celý svet) → krajina sa prevedie na zónu
@@ -22,11 +22,14 @@ const { EUROPA } = require('./allianz');
 
 const URL = 'https://www.netfinancie.sk/cestovne-poistenie-porovnanie-kalkulacka-online/';
 
-const ZONY = {
-  252: 'Európa (okrem SR)',
-  253: 'USA - Spojené štáty americké',
-  254: 'Thajsko',
-};
+const ZONY = { 252: 'Európa (okrem SR)' };
+
+// Čo netfinancie nevie → cena sa nezisťuje, s týmto dôvodom
+function nepodporovane(scenar) {
+  const { zona } = scenar.destinacia;
+  return scenar.typCesty === 1 && zona && !ZONY[zona]
+    ? 'netfinancie.sk: pri jednej ceste sa dá vybrať krajina alebo „Európa“, zóna „Svet“ v ponuke nie je' : null;
+}
 
 // Názov na poistenie.sk → názov na netfinancie
 const ALIASY = {
@@ -255,4 +258,4 @@ const kalkulackaCez = z => async (page, scenar) => {
   return cenyPoistovne(ponuky, z);
 };
 
-module.exports = { vypocitajNetfinancie, znacka, najdiPonuku, cenyPoistovne, kalkulackaCez };
+module.exports = { nepodporovane, vypocitajNetfinancie, znacka, najdiPonuku, cenyPoistovne, kalkulackaCez };

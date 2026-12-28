@@ -76,6 +76,13 @@ npx playwright test --project=poistenie ziskanie-cien-union -g "EXT-026 "
 ```
 Celá poisťovňa: `npm run ceny:union` (`ceny:allianz`, `ceny:europska`, `ceny:axa`). Čo poisťovňa neponúka, sa tu **preskočí** s dôvodom.
 
+- **Krajina sa nikdy nezamieňa za zónu.** Scenár „Európa“ alebo „Svet“ sa hľadá len tam, kde sa táto možnosť dá naozaj vybrať. Inak je stav „neponúka“ a cena v JSON nie je (stará sa pri porovnaní ignoruje). Pri jednorazovej ceste:
+  | | Európa | Svet | Svet okrem USA a Kanady |
+  |---|---|---|---|
+  | Union | áno | áno | áno („Svet bez vybraných krajín“) |
+  | Allianz | áno („Európa a Turecko“) | áno | áno |
+  | netfinancie (AXA) | áno | **nie** | **nie** |
+  | Európska | **nie** | **nie** | **nie** |
 - **Union celoročné – kontakt**: Union ukáže cenu až po zadaní e-mailu a telefónu a **operátor sa na ne môže ozvať** (každý scenár = jeden dopyt). Vymyslený kontakt test nezadá. Vytvor v koreni projektu súbor `.env` (nie je v gite):
   ```
   UNION_EMAIL=meno@firma.sk
@@ -106,7 +113,7 @@ Aby sa nevolali weby poisťovní pri každom teste:
 - Validácie a komplex s cenníkom neporovnávajú.
 - Platnosť zmeníš: `$env:CENNIK_PLATNOST_DNI="14"`; porovnanie s cenníkom vypneš: `$env:CENNIK="vypnuty"`.
 - Keď poisťovňa na webe zlyhá, v cenníku ostane jej staršia cena (každá poisťovňa má vlastný dátum `zistene`).
-- **Kde to vidieť**: v tabuľkovom reporte stĺpec *Cena / zhoda* („JSON 8/8 · CHÝBA ALLIANZ · navyše 1“ alebo „cenník chýba“), po kliknutí na riadok tabuľka *Porovnanie s cenníkom*. V UI / Playwright reporte krok *Kontrola: poisťovne a ceny* – očakávané / zobrazené poisťovne a riadok ✔ / ✘ pre každú cenu.
+- **Kde to vidieť**: v tabuľkovom reporte stĺpec *Cena / zhoda* („JSON 8/8, chýba: Allianz“ alebo „JSON chýba“; ponuky navyše sú vo *Varovaniach*), po kliknutí na riadok tabuľka *Porovnanie s cenníkom*. V UI / Playwright reporte krok *Kontrola: poisťovne a ceny* – očakávané / zobrazené poisťovne a riadok ✔ / ✘ pre každú cenu.
 
 ### `validacia.spec.js` – validácia formulára (krok 1 aj krok 3)
 40 testov. **Krok 1** – 31 testov (skupiny „Validácia – …“), ceny nenačítava:
@@ -173,7 +180,7 @@ Spustenie: `npm run test:old`
 | `ziskanie.js` | logika testov `ziskanie-cien/`: zoznam poisťovní, uloženie cien, čítanie cien z cenníka |
 | `cennik.js` | zápis a čítanie `ceny-poistovni/*.json` (súbežné testy si zápis neprepíšu), porovnanie kariet |
 | `union-rocne.js` | kalkulačka Union – celoročné (kontakt z `.env`) |
-| `union.js` | kalkulačka Union (jednorazové) – krajiny cez `ALIASY`, zóny cez zástupnú krajinu, prepínanie krytia na karte poistenie.sk |
+| `union.js` | kalkulačka Union (jednorazové) – krajiny cez `ALIASY`, zóny „Európa“ / „Svet“ / „Svet bez vybraných krajín“, prepínanie krytia na karte poistenie.sk |
 | `netfinancie.js` | porovnávač netfinancie.sk, párovanie produktov podľa poisťovne a názvu |
 
 ## Dáta (`poistenie-sk/data/`)
@@ -182,7 +189,7 @@ Spustenie: `npm run test:old`
 - Samotný Excel sa do repozitára **nenahráva** (repozitár je verejný).
 
 ## Report (`reporters/tabulka-reporter.js`)
-Prehľadná HTML tabuľka (`tabulka-report/index.html`) – scenár, poisťovňa, ceny, zhoda, varovania, poznámky; výsledky zelená / červená / oranžová (známa chyba); dá sa stiahnuť ako CSV. Stĺpec „Test“ ukazuje zariadenie/prehliadač, napr. „PC – Firefox“, „mobil – Android“, „komplex iOS – malý telefón“. Odkaz vedie aj na podrobný Playwright report.
+Prehľadná HTML tabuľka (`tabulka-report/index.html`) – stĺpce ID, Test, Popis, Destinácia, Typ, Dni, Termín, Veky, Osoby, Rodina, Šport, Účel, Výsledok, Dôvod, Cena / zhoda, Varovania, Trvanie; ostatné (ponuky, poznámky, snímky) po kliknutí na riadok; výsledky zelená / červená / oranžová (známa chyba); dá sa stiahnuť ako CSV. Stĺpec „Test“ ukazuje zariadenie/prehliadač, napr. „PC – Firefox“, „mobil – Android“, „komplex iOS – malý telefón“. Odkaz vedie aj na podrobný Playwright report.
 
 ---
 

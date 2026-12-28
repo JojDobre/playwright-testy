@@ -9,8 +9,8 @@
 //
 // Jednorazová cesta (typCesty 1):
 //   krajina  → rovnaká krajina v zozname destinácií (Európska ju píše VEĽKÝMI písmenami)
-//   zóna     → zástupná krajina (Európska zóny v zozname nemá):
-//              Európa → NEMECKO, Celý svet → USA, Svet bez USA a Kanady → THAJSKO
+//   zóna     → Európska zóny („Európa“, „Svet“) v zozname nemá → neponúka, cena sa
+//              nezisťuje (krajina sa zónou NENAHRÁDZA – test by bol nepresný)
 //
 // Celoročné poistenie (typCesty 2):
 //   políčko „Chcem ročné poistenie“, platí vždy pre CELÝ SVET,
@@ -35,13 +35,6 @@ const MAX_OSOB = 10;          // v zoznamoch počtu osôb je 0–10
 // Vekové pásma Európskej: dospelí 18–69, deti 0–17, seniori 70+
 const DIETA_DO = 17;
 const SENIOR_OD = 70;
-
-// Zóny poistenie.sk → zástupná krajina v zozname Európskej
-const ZONY = {
-  252: 'NEMECKO',
-  253: 'SPOJENÉ ŠTÁTY AMERICKÉ',
-  254: 'THAJSKO',
-};
 
 // Názvy krajín, ktoré sa na poistenie.sk a v Európskej líšia
 const ALIASY = {
@@ -73,6 +66,9 @@ const VSETKY_KRYTIA = KRYTIA.komplex;
 
 // Čo Európska online nevie → test sa preskočí s týmto dôvodom
 function nepodporovane(scenar) {
+  if (scenar.typCesty === 1 && scenar.destinacia.zona) {
+    return 'Európska: pri jednorazovej ceste sa dá vybrať len konkrétna krajina, nie zóna (Európa / Svet)';
+  }
   const osoby = pocty(scenar.veky);
   if (Object.values(osoby).some(n => n > MAX_OSOB)) return `Európska: viac ako ${MAX_OSOB} osôb v jednej skupine`;
   if (scenar.typCesty === 2 && osoby.seniorov) return `Európska: ročné poistenie sa nedá uzavrieť pre seniora (${SENIOR_OD}+)`;
@@ -98,9 +94,7 @@ function terminIso(dni) {
   return { od: iso(od), do: iso(doo) };
 }
 
-const ciel = scenar => scenar.destinacia.zona
-  ? ZONY[scenar.destinacia.zona]
-  : (ALIASY[scenar.destinacia.nazov] ?? scenar.destinacia.nazov);
+const ciel = scenar => ALIASY[scenar.destinacia.nazov] ?? scenar.destinacia.nazov;
 
 // -------------------------------------------------------------
 // Destinácia (len jednorazová cesta)
@@ -308,7 +302,7 @@ async function vypocet(page, scenar, druh, dlzkaCesty = DLZKY_CESTY_ROCNE[0]) {
       await page.locator('#obj_form_chcem_rocne_poistenie').check();
     });
   } else {
-    await test.step(`Destinácia: ${scenar.destinacia.nazov ?? `zóna ${scenar.destinacia.zona}`} → ${ciel(scenar)}`,
+    await test.step(`Destinácia: ${scenar.destinacia.nazov} → ${ciel(scenar)}`,
       () => vyberDestinaciu(page, scenar));
   }
 

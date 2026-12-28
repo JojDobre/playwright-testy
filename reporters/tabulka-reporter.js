@@ -67,6 +67,16 @@ function kratkyDovod(chyby) {
   return text.length > 400 ? text.slice(0, 400) + '…' : text;
 }
 
+// Termín cesty podľa dňa behu: zajtra … zajtra + dni − 1 (rovnako ako helpers/kalkulacka.js)
+function terminCesty(den, dni) {
+  const posun = n => {
+    const d = new Date(den);
+    d.setDate(d.getDate() + n);
+    return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+  };
+  return { odchod: posun(1), prichod: posun(dni) };
+}
+
 class TabulkaReporter {
   constructor(options = {}) {
     this.open = process.env.TABULKA_OPEN || options.open || 'always';
@@ -139,7 +149,7 @@ class TabulkaReporter {
       poznamky: [...new Set(anotacie.filter(a => a.type === 'poznámka').map(a => a.description))],
       cena: [...new Set(anotacie.filter(a => a.type === 'cena').map(a => a.description))].join('; '),
       ponuky: prilohy['ponuky.json']?.ponuky ?? null,
-      termin: prilohy['ponuky.json']?.termin ?? porovnanie?.[1]?.termin ?? null,
+      termin: prilohy['ponuky.json']?.termin ?? porovnanie?.[1]?.termin ?? (scenar ? terminCesty(result.startTime, scenar.dni) : null),
       porovnanie: porovnanie ? {
         kalkulacka: porovnanie[0].replace(/^porovnanie-|\.json$/g, ''),
         tabulka: porovnanie[1].tabulka,
@@ -323,7 +333,7 @@ function html(data) {
 <script>
 const DATA = ${json};
 // Na mobile sa tieto stĺpce skryjú (ostane ID, test, popis, výsledok, dôvod, cena)
-const MOBIL_SKRY = new Set(['poistovna', 'destinacia', 'typ', 'dni', 'termin', 'veky', 'osoby', 'rodina', 'sport', 'ucel', 'varovanie', 'trvanie']);
+const MOBIL_SKRY = new Set(['destinacia', 'typ', 'dni', 'termin', 'veky', 'osoby', 'rodina', 'sport', 'ucel', 'varovanie', 'trvanie']);
 const trieda = s => s[0] + (MOBIL_SKRY.has(s[0]) ? ' mobil-skry' : '');
 const STLPCE = [
   ['id', 'ID', r => r.scenar?.id ?? ''],
@@ -331,44 +341,37 @@ const STLPCE = [
     : r.zariadenie ? r.zariadenie
     : (r.nazov.match(/ – (vs \\S+)$/)?.[1] ?? r.subor.replace('.spec.js', ''))],
   ['popis', 'Popis', r => r.scenar?.popis ?? r.nazov],
-  ['poistovna', 'Cieľová poisťovňa', r => [r.scenar?.poistovna, r.scenar?.produkt].filter(Boolean).join(' – ')],
   ['destinacia', 'Destinácia', r => r.destinacia],
   ['typ', 'Typ', r => r.scenar ? (r.scenar.typCesty === 2 ? 'Opakované' : 'Jednorazová') : ''],
   ['dni', 'Dni', r => r.scenar?.dni ?? ''],
   ['termin', 'Termín', r => r.termin ? r.termin.odchod + (r.scenar?.typCesty === 2 ? '' : ' – ' + r.termin.prichod) : ''],
   ['veky', 'Veky', r => r.scenar?.veky.join(', ') ?? ''],
-  ['osoby', 'Osôb', r => r.scenar?.veky.length ?? ''],
+  ['osoby', 'Osoby', r => r.scenar?.veky.length ?? ''],
   ['rodina', 'Rodina', r => r.scenar ? (r.scenar.rodina ? 'áno' : 'nie') : ''],
   ['sport', 'Šport', r => r.scenar ? (r.scenar.sport ? 'áno' : 'nie') : ''],
   ['ucel', 'Účel', r => r.ucel],
   ['vysledok', 'Výsledok', r => r.vysledokText],
   ['dovod', 'Dôvod', r => r.dovod],
-  ['cena', 'Cena / zhoda', r => r.porovnanie?.kalkulacky ? zhodaVsetky(r.porovnanie)
-    : r.porovnanie ? 'zhoda ' + r.porovnanie.tabulka.filter(t => t.zhoda === 'áno').length + '/' + r.porovnanie.tabulka.filter(t => !/^len /.test(t.zhoda)).length
-    : r.ziskanie ? r.ziskanie.suhrn.join('\\n')
-    : [r.cena, cennikSuhrn(r)].filter(Boolean).join(' · ')],
+  ['cena', 'Cena / zhoda', r => r.ziskanie ? r.ziskanie.suhrn.join('\\n')
+    : r.cennik ? cennikSuhrn(r.cennik)
+    : r.porovnanie ? jsonZhoda(r.porovnanie.tabulka) : ''],
   ['varovanie', 'Varovania', r => r.varovania.length ? r.varovania.length + '× ' + r.varovania[0].split('\\n')[0] : ''],
   ['trvanie', 'Trvanie', r => (r.trvanie / 1000).toFixed(0) + ' s'],
 ];
 
-// Súhrn pre porovnanie so všetkými poisťovňami: „web 5/6 · netfinancie 2/3“
-function zhodaVsetky(p) {
-  const pocet = (stlpec) => {
-    const s = p.tabulka.filter(t => t[stlpec] === 'áno' || t[stlpec] === 'NIE');
-    return s.filter(t => t[stlpec] === 'áno').length + '/' + s.length;
-  };
-  return 'web ' + pocet('zhoda') + ' · netfinancie ' + (p.netfinancie ? pocet('zhoda netfinancie') : 'chyba');
+// „JSON 7/8“ = koľko cien z JSON sedí s poistenie.sk
+function jsonZhoda(tabulka) {
+  const ceny = tabulka.filter(t => t.zhoda === 'áno' || t.zhoda === 'NIE');
+  return 'JSON ' + ceny.filter(t => t.zhoda === 'áno').length + '/' + ceny.length;
 }
 
-// Súhrn porovnania s cenníkom: „JSON 8/8 · CHÝBA ALLIANZ · navyše 1“
-function cennikSuhrn(r) {
-  const c = r.cennik;
-  if (!c) return '';
-  if (c.problem) return 'cenník chýba';
-  const pocet = s => { const x = c.tabulka.filter(t => t[s] === 'áno' || t[s] === 'NIE'); return x.filter(t => t[s] === 'áno').length + '/' + x.length; };
-  const chyba = (c.chybajuce ?? []).filter(x => x.chyba).map(x => x.znacka);
-  return 'JSON ' + pocet('zhoda') +
-    (chyba.length ? ' · CHÝBA ' + chyba.join(', ') : '') + (c.navyse?.length ? ' · navyše ' + c.navyse.length : '');
+// Porovnanie s cenníkom: „JSON 8/8, chýba: Allianz“ (poisťovňa alebo produkt, ktorý je
+// v JSON, ale na poistenie.sk nie). Ponuky navyše sú vo varovaniach.
+function cennikSuhrn(c) {
+  if (c.problem) return 'JSON chýba';
+  const chyba = [...c.chybajuce.map(x => x.nazov ?? x.znacka),
+    ...c.tabulka.filter(t => t.zhoda === 'NIE' && t['poistenie.sk'] === '—').map(t => t.poisťovňa + ' ' + t.produkt)];
+  return jsonZhoda(c.tabulka) + (chyba.length ? ', chýba: ' + chyba.join(', ') : '');
 }
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

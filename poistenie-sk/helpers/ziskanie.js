@@ -83,7 +83,7 @@ const POISTOVNE = {
     poistovna: 'AXA ASSISTANCE',
     popis: 'cena AXA na netfinancie.sk',
     nazvy: ['REFERENCE', 'KOMFORT', 'EXCELENT'],
-    cezNetfinancie: true, nepodporovane: () => null,
+    cezNetfinancie: true, nepodporovane: nf.nepodporovane,
   },
 };
 
